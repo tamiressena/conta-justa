@@ -22,7 +22,6 @@ type Props = {
   onRetry: () => void;
   onRetake: () => void;
   onManual: () => void;
-  onKey: () => void;
 };
 
 const STEPS = ['Enviando imagem', 'Lendo itens e valores', 'Leitura concluída'];
@@ -125,14 +124,14 @@ export function Reading(p: Props) {
         {phase.kind === 'concluido' && <button className="btn btn-primary" onClick={p.onContinue}>Revisar itens</button>}
         {phase.kind === 'falha' && (
           <>
-            {phase.fail === 'chave' ? (
-              <button className="btn btn-primary" onClick={p.onKey}>Conferir a chave da Gemini</button>
+            {phase.fail === 'config' ? (
+              <button className="btn btn-primary" onClick={p.onManual}><Pencil size={16} color="#fff" /> Digitar itens</button>
             ) : (
               <button className="btn btn-primary" onClick={p.onRetry}><Refresh size={20} color="#fff" /> Tentar novamente</button>
             )}
             <div className="row-actions">
               <button className="btn btn-ghost" onClick={p.onRetake}><ImageIcon size={18} color="#fff" /> Outra foto</button>
-              <button className="btn btn-ghost" onClick={p.onManual}><Pencil size={16} color="#fff" /> Digitar itens</button>
+              {phase.fail !== 'config' && <button className="btn btn-ghost" onClick={p.onManual}><Pencil size={16} color="#fff" /> Digitar itens</button>}
             </div>
           </>
         )}

@@ -2,11 +2,10 @@ import { useCallback, useRef, useState } from 'react';
 import {
   applyPerson, EMPTY_SESSION, Item, personFromEqualSplit, personFromPicks, pickValue, remainingTotal, Session, shareText, startSplit, sumItems, undoLast,
 } from './logic';
-import { getApiKey, IllegibleError, readReceipt, ReadError, readSample } from './reader';
+import { IllegibleError, readReceipt, ReadError, readSample } from './reader';
 import { Capture } from './screens/Capture';
 import { Final } from './screens/Final';
 import { Items, Selection } from './screens/Items';
-import { KeySheet } from './screens/KeySheet';
 import { NoteSummary } from './screens/NoteSummary';
 import { Reading, ReadPhase } from './screens/Reading';
 import { Result } from './screens/Result';
@@ -20,8 +19,6 @@ export default function App() {
   const [s, setS] = useState<Session>(EMPTY_SESSION);
   const [phase, setPhase] = useState<ReadPhase>({ kind: 'enviando' });
   const [simulated, setSimulated] = useState(false);
-  const [keySheet, setKeySheet] = useState<{ photo?: string } | null>(null);
-  const [aiOn, setAiOn] = useState(() => !!getApiKey());
   const [sel, setSel] = useState<Selection>({});
   const [feeOn, setFeeOn] = useState(true);
   const [feePct, setFeePct] = useState(10);
@@ -53,11 +50,6 @@ export default function App() {
       else setPhase({ kind: 'falha', fail: 'resposta', message: 'Algo deu errado ao ler a imagem. Tente outra foto.' });
     }
   }, []);
-
-  const startRead = (photo: string) => {
-    if (!getApiKey()) return setKeySheet({ photo });
-    runRead(photo);
-  };
 
   const backToCamera = () => {
     reading.current?.abort();
@@ -139,7 +131,7 @@ export default function App() {
 
   return (
     <div className="device">
-      {screen === 'captura' && <Capture onPhoto={startRead} onDemo={() => runRead(undefined)} onKey={() => setKeySheet({})} aiOn={aiOn} />}
+      {screen === 'captura' && <Capture onPhoto={runRead} onDemo={() => runRead(undefined)} />}
       {screen === 'leitura' && (
         <Reading
           phase={phase}
@@ -150,7 +142,6 @@ export default function App() {
           onRetry={() => runRead(s.photo)}
           onRetake={backToCamera}
           onManual={typeManually}
-          onKey={() => setKeySheet({ photo: s.photo })}
         />
       )}
       {screen === 'revisao' && (
@@ -182,19 +173,6 @@ export default function App() {
       )}
       {screen === 'final' && <Final s={s} onNew={reset} onShare={share} onBack={() => setScreen(last ? 'resultado' : 'itens')} />}
 
-      {keySheet && (
-        <KeySheet
-          onClose={() => { setKeySheet(null); setAiOn(!!getApiKey()); }}
-          onSaved={() => {
-            const photo = keySheet.photo;
-            setKeySheet(null);
-            setAiOn(true);
-            if (photo) runRead(photo);
-            else flash('Leitura inteligente ativada');
-          }}
-          onSample={keySheet.photo ? () => { setKeySheet(null); runRead(undefined); } : undefined}
-        />
-      )}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );

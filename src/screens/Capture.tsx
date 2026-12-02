@@ -1,6 +1,6 @@
 // Tela 1 — Captura da nota (Figma "01 Captura")
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertFilled, Check, ImageIcon, KeyIcon, Refresh, X } from '../icons';
+import { AlertFilled, Check, ImageIcon, Refresh, X } from '../icons';
 
 const LINES: Array<[number, number]> = [
   [120, 40], [90, 30], [150, 34], [110, 30], [130, 36], [80, 28], [120, 40], [90, 30], [150, 34], [110, 30],
@@ -47,7 +47,7 @@ export function ReceiptPreview({ hints = true, style }: { hints?: boolean; style
   );
 }
 
-export function Capture({ onPhoto, onDemo, onKey, aiOn }: { onPhoto: (dataUrl: string) => void; onDemo: () => void; onKey: () => void; aiOn: boolean }) {
+export function Capture({ onPhoto, onDemo }: { onPhoto: (dataUrl: string) => void; onDemo: () => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const camInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
@@ -132,9 +132,6 @@ export function Capture({ onPhoto, onDemo, onKey, aiOn }: { onPhoto: (dataUrl: s
       <div className="screen-top" />
       <div className="capture-title">
         <span className="h-nav" style={{ color: '#fff' }}>Conta Justa</span>
-        <button className={`ai-chip ${aiOn ? 'on' : ''}`} onClick={onKey} aria-label={aiOn ? 'Leitura inteligente ativa. Alterar chave da Gemini' : 'Ativar leitura inteligente'}>
-          <KeyIcon size={14} color="#fff" /> {aiOn ? 'IA ativa' : 'Ativar IA'}
-        </button>
       </div>
       <div className="capture-body">
         {cam !== 'live' && (
