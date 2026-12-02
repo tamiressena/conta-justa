@@ -158,7 +158,7 @@ function isEmbedded() {
     return true;
   }
 }
-const notOnServer = () => 'A leitura inteligente só funciona no site publicado na Vercel. Aqui, use a nota de exemplo ou digite os itens.';
+const notOnServer = () => 'A leitura inteligente só funciona no site publicado na Vercel. Aqui, digite os itens.';
 
 /* ------------------------------ nota de exemplo ------------------------------ */
 

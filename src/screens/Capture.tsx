@@ -47,7 +47,7 @@ export function ReceiptPreview({ hints = true, style }: { hints?: boolean; style
   );
 }
 
-export function Capture({ onPhoto, onDemo }: { onPhoto: (dataUrl: string) => void; onDemo: () => void }) {
+export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const camInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
@@ -169,7 +169,6 @@ export function Capture({ onPhoto, onDemo }: { onPhoto: (dataUrl: string) => voi
               <Refresh size={24} />
             </button>
           </div>
-          <button className="demo-link" onClick={onDemo}>Testar com uma nota de exemplo</button>
         </div>
       </div>
       <input ref={camInput} type="file" accept="image/*" capture="environment" hidden onChange={(e) => readFile(e.target.files?.[0])} />
