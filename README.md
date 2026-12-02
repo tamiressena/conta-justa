@@ -31,26 +31,33 @@ descrição, quantidade, unidade (un, kg, l…), valor unitário, valor total e 
 desconto geral, taxa de serviço impressa e valor total.
 
 Estados da jornada: captura → envio da imagem → processamento pela IA → leitura concluída,
-ou **falha na leitura** (sem internet, limite gratuito atingido, chave recusada, demora) ou **imagem ilegível**
+ou **falha na leitura** (sem internet, limite gratuito atingido, chave ausente ou recusada na Vercel, demora) ou **imagem ilegível**
 (foto borrada/cortada ou que não é uma nota). Em toda falha dá para tentar de novo, tirar outra foto ou digitar os itens.
 
-**Como ativar:** crie uma chave gratuita em https://aistudio.google.com/apikey e, no app, toque em "Ativar IA"
-(na tela da câmera) e cole a chave.
+**Onde fica a chave:** só no servidor da Vercel, numa variável de ambiente chamada `GEMINI_API_KEY`.
+O app manda a foto para a função `api/ler-nota.ts`, que chama a Gemini e devolve a leitura. A chave nunca vai
+para o celular nem para o código, e ninguém precisa ativar nada no app.
+
+**Como cadastrar a chave na Vercel (uma vez só):**
+1. Crie uma chave gratuita em https://aistudio.google.com/apikey e copie.
+2. Em https://vercel.com, abra o projeto **conta-justa** → **Settings** → **Environment Variables**.
+3. Em **Key** escreva `GEMINI_API_KEY`, em **Value** cole a chave, deixe marcados Production e Preview e salve.
+4. Em **Deployments**, no último deploy, toque nos três pontinhos → **Redeploy**.
+
+Depois disso, toda atualização publicada já usa a chave. Para conferir, abra
+`https://conta-justa.vercel.app/api/ler-nota`: deve aparecer `{"configurada":true}`.
 
 **Dados temporários:** nada da nota é gravado. A foto e os itens ficam só na memória da aba e somem ao fechar o app
-ou tocar em "Nova nota". A chave fica só na aba (sessionStorage) e também some ao fechar.
+ou tocar em "Nova nota". A foto só passa pela função da Vercel a caminho da Gemini, sem ser salva.
 Atenção: no plano **gratuito** da Gemini o Google pode usar o conteúdo enviado para melhorar os produtos dele
 (no plano pago, não). Evite fotografar notas com CPF.
 
-**Onde funciona:** no arquivo `Conta Justa.html` aberto no navegador, ou com `npm run dev`. A prévia publicada
-dentro do Claude não acessa a internet, então lá só funciona a nota de exemplo.
-
-**Por que a chave não vai no código:** este é um app só de navegador. Qualquer chave embutida no build fica
-visível para quem abrir o app. Para publicar o app para outras pessoas, o próximo passo é um pequeno servidor
-(ex.: função na Vercel/Cloudflare) que guarde a chave e repasse a foto para a Gemini.
+**Onde funciona:** no site publicado na Vercel (e nas prévias dos pull requests). No arquivo `Conta Justa.html`,
+no `npm run dev` e na prévia dentro do Claude não existe a função do servidor, então lá só funcionam a nota de
+exemplo e a digitação dos itens. Para testar a leitura no computador, use `vercel dev` com um `.env.local`.
 
 Modelo usado: `gemini-3.5-flash` (troca automática para `gemini-2.5-flash` se não estiver disponível),
-em `src/reader.ts`.
+em `api/ler-nota.ts`.
 
 ## Decisões que tomei (confirme ou ajuste)
 
@@ -77,4 +84,4 @@ npm run dev      # servidor local (abre também no celular na mesma rede)
 npm run build    # gera dist/index.html, arquivo único
 ```
 
-Telas em `src/screens/`, regras de cálculo em `src/logic.ts`, estilos em `src/styles.css`.
+Telas em `src/screens/`, função do servidor em `api/ler-nota.ts`, regras de cálculo em `src/logic.ts`, estilos em `src/styles.css`.
