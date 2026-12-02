@@ -315,3 +315,15 @@ input { font: inherit; color: inherit; }
 .link-val { color: var(--primary); font-weight: 500; display: inline-flex; gap: 6px; align-items: center; min-height: 32px; }
 .detail-sep { border-top: 1px dashed var(--line-strong); padding-top: 8px; margin-top: 2px; }
 .detail-total { color: var(--ink); font-weight: 600; }
+
+/* ---------- Câmera em tela cheia ---------- */
+.capture { background: #0d0c1d; }
+.cam-feed { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.cam-scrim { position: absolute; left: 0; right: 0; pointer-events: none; z-index: 0; }
+.cam-scrim.top { top: 0; height: 140px; background: linear-gradient(180deg, rgba(10,9,28,0.65), transparent); }
+.cam-scrim.bottom { bottom: 0; height: 360px; background: linear-gradient(0deg, rgba(10,9,28,0.85) 35%, transparent); }
+.capture .capture-body { justify-content: flex-end; }
+.capture-bottom { display: flex; flex-direction: column; align-items: center; }
+.capture .capture-copy { margin-top: 0; }
+.capture .capture-copy .h1, .capture .capture-copy .sub { text-shadow: 0 1px 8px rgba(0,0,0,0.35); }
+.cam-off { margin: auto 0; max-width: 260px; text-align: center; font-size: 15px; line-height: 1.4; color: rgba(255,255,255,0.75); }

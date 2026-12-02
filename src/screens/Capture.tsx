@@ -1,6 +1,6 @@
 // Tela 1 — Captura da nota (Figma "01 Captura")
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertFilled, Check, Corner, ImageIcon, KeyIcon, Refresh, X } from '../icons';
+import { AlertFilled, Check, ImageIcon, KeyIcon, Refresh, X } from '../icons';
 
 const LINES: Array<[number, number]> = [
   [120, 40], [90, 30], [150, 34], [110, 30], [130, 36], [80, 28], [120, 40], [90, 30], [150, 34], [110, 30],
@@ -53,6 +53,7 @@ export function Capture({ onPhoto, onDemo, onKey, aiOn }: { onPhoto: (dataUrl: s
   const galleryInput = useRef<HTMLInputElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
+  const [starting, setStarting] = useState(true);
 
   // Tenta abrir a câmera ao vivo. Se o navegador não permitir, os botões usam a câmera do sistema.
   useEffect(() => {
@@ -65,9 +66,10 @@ export function Capture({ onPhoto, onDemo, onKey, aiOn }: { onPhoto: (dataUrl: s
           if (!active) return st.getTracks().forEach((t) => t.stop());
           s = st;
           setStream(st);
+          setStarting(false);
         })
-        .catch(() => setStream(null));
-    }
+        .catch(() => { setStream(null); setStarting(false); });
+    } else setStarting(false);
     return () => {
       active = false;
       s?.getTracks().forEach((t) => t.stop());
@@ -102,8 +104,10 @@ export function Capture({ onPhoto, onDemo, onKey, aiOn }: { onPhoto: (dataUrl: s
   };
 
   return (
-    <div className="screen dark">
-      <Ambient />
+    <div className="screen dark capture">
+      {stream ? <video ref={videoRef} className="cam-feed" playsInline muted aria-label="Imagem da câmera" /> : <Ambient />}
+      <div className="cam-scrim top" />
+      <div className="cam-scrim bottom" />
       <div className="screen-top" />
       <div className="capture-title">
         <span className="h-nav" style={{ color: '#fff' }}>Conta Justa</span>
@@ -112,17 +116,15 @@ export function Capture({ onPhoto, onDemo, onKey, aiOn }: { onPhoto: (dataUrl: s
         </button>
       </div>
       <div className="capture-body">
-        <div className="scan-frame">
-          {stream ? <video ref={videoRef} playsInline muted /> : <ReceiptPreview />}
-          <span className="corner" style={{ left: 0, top: 0 }}><Corner /></span>
-          <span className="corner" style={{ right: 0, top: 0 }}><Corner rotate={90} /></span>
-          <span className="corner" style={{ right: 0, bottom: 0 }}><Corner rotate={180} /></span>
-          <span className="corner" style={{ left: 0, bottom: 0 }}><Corner rotate={270} /></span>
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+        {!stream && (
+          <p className="cam-off">
+            {starting ? 'Abrindo a câmera…' : 'A câmera ao vivo não está disponível aqui. Toque no botão abaixo para fotografar a nota.'}
+          </p>
+        )}
+        <div className="capture-bottom">
           <div className="capture-copy">
             <h1 className="h1">Escaneie sua nota</h1>
-            <p className="sub">Posicione a nota dentro da área destacada.</p>
+            <p className="sub">Enquadre a nota inteira e tire a foto.</p>
           </div>
           <div className="cam-actions">
             <button className="cam-round" aria-label="Escolher foto da galeria" onClick={() => galleryInput.current?.click()}>
