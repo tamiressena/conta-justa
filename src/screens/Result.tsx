@@ -70,6 +70,12 @@ export function Result({ s, p, onNext, onEnd, onBack }: { s: Session; p: Person;
                     </div>
                   ))
                 )}
+                <div className="detail-row detail-sep"><span>Subtotal</span><span>{money(p.subtotal)}</span></div>
+                <div className="detail-row">
+                  <span>{p.feePct ? `Taxa de serviço (${p.feePct}%)` : 'Taxa de serviço'}</span>
+                  <span>{p.feePct ? money(p.fee) : 'Sem taxa'}</span>
+                </div>
+                <div className="detail-row detail-total"><span>{equal ? 'Total por pessoa' : 'Total a pagar'}</span><span>{money(p.total)}</span></div>
               </div>
             )}
           </div>

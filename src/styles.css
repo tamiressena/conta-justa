@@ -313,3 +313,5 @@ input { font: inherit; color: inherit; }
 .demo-banner a, .sub a { color: var(--primary); font-weight: 500; }
 .info-line { font-size: 13px; color: var(--muted); line-height: 1.4; }
 .link-val { color: var(--primary); font-weight: 500; display: inline-flex; gap: 6px; align-items: center; min-height: 32px; }
+.detail-sep { border-top: 1px dashed var(--line-strong); padding-top: 8px; margin-top: 2px; }
+.detail-total { color: var(--ink); font-weight: 600; }
