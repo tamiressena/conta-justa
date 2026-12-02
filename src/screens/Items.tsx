@@ -1,7 +1,7 @@
 // Tela 5 — Itens identificados (Figma "02 Itens")
 import { useState } from 'react';
 import { ArrowLeft, Check, Minus, Plus, Scale } from '../icons';
-import { feeFor, Item, money, participants, remainingTotal, Session } from '../logic';
+import { feeFor, fmtQty, isUnitary, Item, money, participants, pickValue, remainingTotal, Session, sharesOf } from '../logic';
 import { Modal, Switch } from '../ui';
 
 export type Selection = Record<string, number>; // itemId -> quantidade escolhida (0 = desmarcado)
@@ -25,7 +25,7 @@ export function Items(props: {
 
   const available = s.items.filter((i) => (s.remaining[i.id] ?? 0) > 0);
   const chosen = available.filter((i) => (sel[i.id] ?? 0) > 0);
-  const subtotal = chosen.reduce((sum, i) => sum + sel[i.id] * i.unitPrice, 0);
+  const subtotal = chosen.reduce((sum, i) => sum + pickValue(s, i, sel[i.id]), 0);
   const pct = feeOn ? feePct : 0;
   const fee = feeFor(subtotal, pct);
   const units = chosen.reduce((n, i) => n + sel[i.id], 0);
@@ -58,8 +58,10 @@ export function Items(props: {
         <div className="item-list">
           {available.map((i) => {
             const left = s.remaining[i.id];
+            const shares = sharesOf(i);
             const q = sel[i.id] ?? 0;
             const on = q > 0;
+            const unitary = isUnitary(i);
             return (
               <div key={i.id} className={`item-card ${on ? 'on' : ''}`}>
                 <button className="check-hit" role="checkbox" aria-checked={on} aria-label={i.name} onClick={() => toggle(i)}>
@@ -67,16 +69,23 @@ export function Items(props: {
                 </button>
                 <button className="info" onClick={() => toggle(i)} tabIndex={-1}>
                   <span className="name">{i.name}</span>
-                  <span className="small">{left === i.qty ? `Quantidade total: ${i.qty}` : `Restam ${left} de ${i.qty}`}</span>
-                  <span className="small">Valor unitário: {money(i.unitPrice)}</span>
+                  <span className="small">
+                    {unitary || shares > 1
+                      ? left === shares ? `Quantidade total: ${fmtQty(i.qty)}${unitary ? '' : ` ${i.unit.toLowerCase()}`}` : `Restam ${left} de ${shares}`
+                      : `${fmtQty(i.qty)} ${i.unit.toLowerCase()} × ${money(i.unitPrice)}/${i.unit.toLowerCase()}`}
+                  </span>
+                  {(unitary || shares > 1) && <span className="small">Valor unitário: {money(i.unitPrice)}</span>}
+                  {i.discount > 0 && <span className="small" style={{ color: 'var(--green-dark)' }}>Com desconto de {money(i.discount)}</span>}
                 </button>
                 <div className="right">
-                  <span className="price">{money((on ? q : 1) * i.unitPrice)}</span>
-                  <div className={`stepper ${on ? '' : 'off'}`}>
-                    <button aria-label={`Menos ${i.name}`} disabled={!on} onClick={() => step(i, -1)}><Minus size={14} /></button>
-                    <span className="n" aria-live="polite">{on ? q : 1}</span>
-                    <button aria-label={`Mais ${i.name}`} disabled={on && q >= left} onClick={() => step(i, +1)}><Plus size={14} /></button>
-                  </div>
+                  <span className="price">{money(pickValue(s, i, on ? q : 1))}</span>
+                  {shares > 1 && (
+                    <div className={`stepper ${on ? '' : 'off'}`}>
+                      <button aria-label={`Menos ${i.name}`} disabled={!on} onClick={() => step(i, -1)}><Minus size={14} /></button>
+                      <span className="n" aria-live="polite">{on ? q : 1}</span>
+                      <button aria-label={`Mais ${i.name}`} disabled={on && q >= left} onClick={() => step(i, +1)}><Plus size={14} /></button>
+                    </div>
+                  )}
                 </div>
               </div>
             );

@@ -66,10 +66,16 @@ export function Result({ s, p, onNext, onEnd, onBack }: { s: Session; p: Person;
                   p.picks.map((x) => (
                     <div className="detail-row" key={x.itemId}>
                       <span>{x.qty}× {x.name}</span>
-                      <span>{money(x.qty * x.unitPrice)}</span>
+                      <span>{money(x.value)}</span>
                     </div>
                   ))
                 )}
+                <div className="detail-row detail-sep"><span>Subtotal</span><span>{money(p.subtotal)}</span></div>
+                <div className="detail-row">
+                  <span>{p.feePct ? `Taxa de serviço (${p.feePct}%)` : 'Taxa de serviço'}</span>
+                  <span>{p.feePct ? money(p.fee) : 'Sem taxa'}</span>
+                </div>
+                <div className="detail-row detail-total"><span>{equal ? 'Total por pessoa' : 'Total a pagar'}</span><span>{money(p.total)}</span></div>
               </div>
             )}
           </div>

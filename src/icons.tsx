@@ -85,6 +85,12 @@ export const Info = (p: P) => (
     <path d="M12 16v-4M12 8h.01" />
   </Svg>
 );
+export const KeyIcon = (p: P) => (
+  <Svg {...p}>
+    <path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6" />
+    <circle cx="7.5" cy="15.5" r="5.5" />
+  </Svg>
+);
 export const AlertFilled = ({ size = 13, style }: { size?: number; style?: CSSProperties }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0, display: 'block', ...style }}>
     <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="#F5A524" />

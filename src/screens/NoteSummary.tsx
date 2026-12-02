@@ -19,8 +19,18 @@ export function NoteSummary({ s, onStart, onBack }: { s: Session; onStart: () =>
             <div className="mode"><span>{s.items.length} itens · {countProducts(s.items)} produtos</span></div>
           </div>
 
-          {diff === 0 ? (
+          {s.printedTotal === 0 ? (
+            <div className="alert warn">
+              <AlertFilled size={18} />
+              <span>Não foi possível ler o total impresso na nota. Confira a soma dos itens ({money(total)}) com a nota em mãos.</span>
+            </div>
+          ) : diff === 0 ? (
             <div className="alert ok"><Check size={18} color="#22a045" stroke={2.6} />Soma dos itens confere com o valor total da nota.</div>
+          ) : diff === s.printedService ? (
+            <div className="alert ok">
+              <Check size={18} color="#22a045" stroke={2.6} />
+              <span>Soma dos itens confere. O total impresso inclui {money(s.printedService)} de taxa de serviço, que aqui cada pessoa decide se paga.</span>
+            </div>
           ) : (
             <div className="alert warn">
               <AlertFilled size={18} />
@@ -28,6 +38,9 @@ export function NoteSummary({ s, onStart, onBack }: { s: Session; onStart: () =>
                 Diferença de <b>{money(Math.abs(diff))}</b> entre a soma dos itens ({money(total)}) e o total impresso ({money(s.printedTotal)}). Confira na revisão.
               </span>
             </div>
+          )}
+          {s.noteDiscount > 0 && (
+            <p className="note">Desconto geral de {money(s.noteDiscount)} já descontado e dividido entre os itens, proporcional ao valor de cada um.</p>
           )}
 
           <div className="card card-pad">
