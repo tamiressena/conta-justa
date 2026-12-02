@@ -53,28 +53,38 @@ export function Capture({ onPhoto, onDemo, onKey, aiOn }: { onPhoto: (dataUrl: s
   const galleryInput = useRef<HTMLInputElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
-  const [starting, setStarting] = useState(true);
+  // starting: pedindo a câmera | live: câmera ao vivo no app | blocked: permissão negada | unsupported: navegador/endereço sem acesso
+  const [cam, setCam] = useState<'starting' | 'live' | 'blocked' | 'unsupported'>('starting');
+  const [attempt, setAttempt] = useState(0);
+  const [flash, setFlash] = useState(false);
 
-  // Tenta abrir a câmera ao vivo. Se o navegador não permitir, os botões usam a câmera do sistema.
+  // Abre a câmera ao vivo dentro do app. Só se ela for bloqueada usamos a câmera do sistema.
   useEffect(() => {
     let active = true;
     let s: MediaStream | null = null;
-    if (navigator.mediaDevices?.getUserMedia) {
-      navigator.mediaDevices
-        .getUserMedia({ video: { facingMode: facing, width: { ideal: 1920 } }, audio: false })
-        .then((st) => {
-          if (!active) return st.getTracks().forEach((t) => t.stop());
-          s = st;
-          setStream(st);
-          setStarting(false);
-        })
-        .catch(() => { setStream(null); setStarting(false); });
-    } else setStarting(false);
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setCam('unsupported');
+      return;
+    }
+    setCam('starting');
+    navigator.mediaDevices
+      .getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      .then((st) => {
+        if (!active) return st.getTracks().forEach((t) => t.stop());
+        s = st;
+        setStream(st);
+        setCam('live');
+      })
+      .catch((e: DOMException) => {
+        if (!active) return;
+        setStream(null);
+        setCam(e?.name === 'NotAllowedError' || e?.name === 'SecurityError' ? 'blocked' : 'unsupported');
+      });
     return () => {
       active = false;
       s?.getTracks().forEach((t) => t.stop());
     };
-  }, [facing]);
+  }, [facing, attempt]);
 
   useEffect(() => {
     if (videoRef.current && stream) {
@@ -90,22 +100,33 @@ export function Capture({ onPhoto, onDemo, onKey, aiOn }: { onPhoto: (dataUrl: s
     r.readAsDataURL(f);
   };
 
-  const shoot = () => {
+  /** Tira a foto do próprio vídeo da câmera, sem abrir o app de câmera do celular. */
+  const shoot = async () => {
+    if (cam === 'starting') return;
+    if (cam !== 'live') return camInput.current?.click(); // alternativa quando a câmera ao vivo está bloqueada
     const v = videoRef.current;
-    if (stream && v && v.videoWidth) {
-      const c = document.createElement('canvas');
-      c.width = v.videoWidth;
-      c.height = v.videoHeight;
-      c.getContext('2d')!.drawImage(v, 0, 0);
-      onPhoto(c.toDataURL('image/jpeg', 0.85));
-    } else {
-      camInput.current?.click();
+    if (!v) return;
+    if (!v.videoWidth) {
+      await new Promise<void>((res) => {
+        const done = () => res();
+        v.addEventListener('loadeddata', done, { once: true });
+        setTimeout(done, 1500);
+      });
+      if (!v.videoWidth) return;
     }
+    setFlash(true);
+    setTimeout(() => setFlash(false), 180);
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    c.getContext('2d')!.drawImage(v, 0, 0);
+    onPhoto(c.toDataURL('image/jpeg', 0.9));
   };
 
   return (
     <div className="screen dark capture">
-      {stream ? <video ref={videoRef} className="cam-feed" playsInline muted aria-label="Imagem da câmera" /> : <Ambient />}
+      {stream ? <video ref={videoRef} className="cam-feed" autoPlay playsInline muted aria-label="Imagem da câmera" /> : <Ambient />}
+      {flash && <div className="cam-flash" />}
       <div className="cam-scrim top" />
       <div className="cam-scrim bottom" />
       <div className="screen-top" />
@@ -116,10 +137,18 @@ export function Capture({ onPhoto, onDemo, onKey, aiOn }: { onPhoto: (dataUrl: s
         </button>
       </div>
       <div className="capture-body">
-        {!stream && (
-          <p className="cam-off">
-            {starting ? 'Abrindo a câmera…' : 'A câmera ao vivo não está disponível aqui. Toque no botão abaixo para fotografar a nota.'}
-          </p>
+        {cam !== 'live' && (
+          <div className="cam-off">
+            {cam === 'starting' && <p>Abrindo a câmera…</p>}
+            {cam === 'blocked' && (
+              <>
+                <p>Permita o acesso à câmera para fotografar a nota direto no app.</p>
+                <button className="btn btn-ghost" style={{ height: 44, fontSize: 15 }} onClick={() => setAttempt((n) => n + 1)}>Permitir câmera</button>
+                <p className="cam-off-small">Se o aviso não aparecer, libere a câmera nas configurações do navegador para este site.</p>
+              </>
+            )}
+            {cam === 'unsupported' && <p>A câmera ao vivo não está disponível aqui. Toque no botão abaixo para fotografar a nota.</p>}
+          </div>
         )}
         <div className="capture-bottom">
           <div className="capture-copy">
@@ -130,13 +159,15 @@ export function Capture({ onPhoto, onDemo, onKey, aiOn }: { onPhoto: (dataUrl: s
             <button className="cam-round" aria-label="Escolher foto da galeria" onClick={() => galleryInput.current?.click()}>
               <ImageIcon size={22} />
             </button>
-            <button className="shutter" aria-label="Tirar foto da nota" onClick={shoot}>
+            <button className="shutter" aria-label="Tirar foto da nota" disabled={cam === 'starting'} onClick={shoot}>
               <span />
             </button>
             <button
               className="cam-round"
               aria-label="Trocar câmera"
-              onClick={() => (stream ? setFacing((f) => (f === 'environment' ? 'user' : 'environment')) : camInput.current?.click())}
+              disabled={cam !== 'live'}
+              style={{ visibility: cam === 'live' ? 'visible' : 'hidden' }}
+              onClick={() => setFacing((f) => (f === 'environment' ? 'user' : 'environment'))}
             >
               <Refresh size={24} />
             </button>
