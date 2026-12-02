@@ -131,7 +131,7 @@ export default function App() {
 
   return (
     <div className="device">
-      {screen === 'captura' && <Capture onPhoto={runRead} onDemo={() => runRead(undefined)} />}
+      {screen === 'captura' && <Capture onPhoto={runRead} />}
       {screen === 'leitura' && (
         <Reading
           phase={phase}

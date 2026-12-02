@@ -12,7 +12,6 @@ App para dividir a conta do restaurante a partir da foto da nota. Feito a partir
 ## O que já funciona
 
 1. Captura: câmera ao vivo quando o navegador permite; senão, os botões abrem a câmera/galeria do sistema.
-   "Testar com uma nota de exemplo" pula a foto.
 2. Leitura pela IA, com as etapas de envio, processamento e resultado (veja abaixo).
 3. Revisão: editar, excluir e adicionar itens; editar o total impresso; reprocessar; contador de correções.
 4. Resumo da nota: confere se a soma dos itens bate com o total impresso e mostra o controle da divisão.
@@ -53,8 +52,8 @@ Atenção: no plano **gratuito** da Gemini o Google pode usar o conteúdo enviad
 (no plano pago, não). Evite fotografar notas com CPF.
 
 **Onde funciona:** no site publicado na Vercel (e nas prévias dos pull requests). No arquivo `Conta Justa.html`,
-no `npm run dev` e na prévia dentro do Claude não existe a função do servidor, então lá só funcionam a nota de
-exemplo e a digitação dos itens. Para testar a leitura no computador, use `vercel dev` com um `.env.local`.
+no `npm run dev` e na prévia dentro do Claude não existe a função do servidor, então lá só funciona a digitação
+dos itens. Para testar a leitura no computador, use `vercel dev` com um `.env.local`.
 
 Modelo usado: `gemini-3.5-flash` (troca automática para `gemini-2.5-flash` se não estiver disponível),
 em `api/ler-nota.ts`.
