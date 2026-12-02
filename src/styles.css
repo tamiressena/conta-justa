@@ -135,7 +135,10 @@ input { font: inherit; color: inherit; }
 
 /* ---------- Tela 1: captura ---------- */
 .ambient { position: absolute; border-radius: 50%; filter: blur(55px); opacity: 0.55; pointer-events: none; }
-.capture-title { display: flex; justify-content: center; padding: 8px 20px 0; position: relative; z-index: 1; }
+.capture-title { display: flex; justify-content: center; align-items: center; padding: 8px 20px 0; position: relative; z-index: 1; min-height: 34px; }
+.ai-chip { position: absolute; right: 16px; top: 50%; transform: translateY(-38%); display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 11px; border-radius: 15px; background: rgba(255,255,255,0.14); color: #fff; font-size: 12px; font-weight: 500; }
+.ai-chip.on::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 0 3px rgba(74,222,128,0.25); }
+.ai-chip.on svg { display: none; }
 .capture-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 28px 20px calc(24px + var(--safe-bottom)); position: relative; z-index: 1; min-height: 0; }
 .scan-frame { position: relative; width: 310px; max-width: 100%; flex: 1 1 auto; max-height: 453px; min-height: 260px; }
 .scan-frame .corner { position: absolute; width: 48px; height: 48px; }
@@ -281,3 +284,32 @@ input { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Jornada de leitura ---------- */
+.proc-photo.blurred img { filter: blur(2px) brightness(0.8); }
+.proc-badge { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 32px; display: grid; place-items: center; animation: pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+.proc-badge.ok { background: var(--green); box-shadow: 0 8px 24px rgba(34,160,69,0.45); }
+.proc-badge.fail { background: var(--red); box-shadow: 0 8px 24px rgba(217,45,32,0.45); }
+.proc-badge.warn { background: #fff; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } }
+.steps { list-style: none; display: flex; flex-direction: column; gap: 10px; align-self: stretch; max-width: 280px; margin: 0 auto; width: 100%; }
+.step { display: flex; align-items: center; gap: 10px; font-size: 14px; color: rgba(255,255,255,0.55); }
+.step.now, .step.done { color: #fff; }
+.step .bullet { width: 20px; height: 20px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,0.35); display: grid; place-items: center; flex-shrink: 0; }
+.step.done .bullet { background: var(--green); border-color: var(--green); }
+.step.error .bullet { background: var(--red); border-color: var(--red); }
+.step.now .bullet { border-color: #8b5cf6; }
+.spin { width: 10px; height: 10px; border-radius: 50%; border: 2px solid #8b5cf6; border-right-color: transparent; animation: rot 0.8s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+.tips { list-style: none; display: flex; flex-direction: column; gap: 8px; max-width: 300px; font-size: 14px; color: rgba(255,255,255,0.85); line-height: 1.35; }
+.tips li { padding-left: 18px; position: relative; }
+.tips li::before { content: ''; position: absolute; left: 4px; top: 7px; width: 6px; height: 6px; border-radius: 3px; background: #8b5cf6; }
+.dark-actions { position: relative; z-index: 1; }
+.btn-ghost { background: rgba(255,255,255,0.12); color: #fff; border: 1.5px solid rgba(255,255,255,0.22); }
+.row-actions { display: flex; gap: 8px; }
+.row-actions .btn { font-size: 15px; }
+.processing { gap: 22px; }
+.field select { height: 48px; border-radius: 12px; border: 1.5px solid var(--line-strong); padding: 0 10px; font-size: 16px; color: var(--ink); background: #fff; }
+.demo-banner a, .sub a { color: var(--primary); font-weight: 500; }
+.info-line { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.link-val { color: var(--primary); font-weight: 500; display: inline-flex; gap: 6px; align-items: center; min-height: 32px; }

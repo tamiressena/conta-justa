@@ -66,7 +66,7 @@ export function Result({ s, p, onNext, onEnd, onBack }: { s: Session; p: Person;
                   p.picks.map((x) => (
                     <div className="detail-row" key={x.itemId}>
                       <span>{x.qty}× {x.name}</span>
-                      <span>{money(x.qty * x.unitPrice)}</span>
+                      <span>{money(x.value)}</span>
                     </div>
                   ))
                 )}

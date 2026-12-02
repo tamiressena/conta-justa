@@ -1,41 +1,79 @@
 import { useCallback, useRef, useState } from 'react';
-import { applyPerson, freshRemaining, Item, personFromEqualSplit, personFromPicks, remainingTotal, Session, shareText, undoLast } from './logic';
-import { readReceipt, READER_IS_SIMULATED } from './reader';
+import {
+  applyPerson, EMPTY_SESSION, Item, personFromEqualSplit, personFromPicks, pickValue, remainingTotal, Session, shareText, startSplit, sumItems, undoLast,
+} from './logic';
+import { getApiKey, IllegibleError, readReceipt, ReadError, readSample } from './reader';
 import { Capture } from './screens/Capture';
 import { Final } from './screens/Final';
 import { Items, Selection } from './screens/Items';
+import { KeySheet } from './screens/KeySheet';
 import { NoteSummary } from './screens/NoteSummary';
-import { Processing } from './screens/Processing';
+import { Reading, ReadPhase } from './screens/Reading';
 import { Result } from './screens/Result';
 import { Review } from './screens/Review';
 
-type Screen = 'captura' | 'processando' | 'revisao' | 'resumo' | 'itens' | 'resultado' | 'final';
+type Screen = 'captura' | 'leitura' | 'revisao' | 'resumo' | 'itens' | 'resultado' | 'final';
 
-const EMPTY: Session = { items: [], printedTotal: 0, corrections: 0, remaining: {}, people: [] };
-
+// Tudo vive só na memória desta aba: nada da nota é gravado. Fechou o app ou tocou em "Nova nota", tudo é apagado.
 export default function App() {
   const [screen, setScreen] = useState<Screen>('captura');
-  const [s, setS] = useState<Session>(EMPTY);
-  const [progress, setProgress] = useState(0);
+  const [s, setS] = useState<Session>(EMPTY_SESSION);
+  const [phase, setPhase] = useState<ReadPhase>({ kind: 'enviando' });
+  const [simulated, setSimulated] = useState(false);
+  const [keySheet, setKeySheet] = useState<{ photo?: string } | null>(null);
+  const [aiOn, setAiOn] = useState(() => !!getApiKey());
   const [sel, setSel] = useState<Selection>({});
   const [feeOn, setFeeOn] = useState(true);
   const [feePct, setFeePct] = useState(10);
   const [toast, setToast] = useState<string | null>(null);
-  // Pilha para desfazer: estado do saldo e seleção antes de cada cálculo.
   const history = useRef<Array<{ remaining: Record<string, number>; sel: Selection }>>([]);
-  const [finalFrom, setFinalFrom] = useState<Screen>('resultado');
+  const reading = useRef<AbortController | null>(null);
 
-  const process = useCallback(async (photo?: string) => {
-    setS({ ...EMPTY, photo });
-    setProgress(0);
-    setScreen('processando');
-    const r = await readReceipt(photo, setProgress);
-    setS({ ...EMPTY, photo, items: r.items, printedTotal: r.printedTotal, remaining: freshRemaining(r.items) });
-    setScreen('revisao');
+  /** Lê a foto com a IA (ou a nota de exemplo, sem foto). */
+  const runRead = useCallback(async (photo?: string) => {
+    reading.current?.abort();
+    const ctrl = new AbortController();
+    reading.current = ctrl;
+    history.current = [];
+    setSel({});
+    setSimulated(!photo);
+    setS({ ...EMPTY_SESSION, photo });
+    setPhase({ kind: 'enviando' });
+    setScreen('leitura');
+    const onStage = (k: 'enviando' | 'processando') => !ctrl.signal.aborted && setPhase({ kind: k });
+    try {
+      const r = photo ? await readReceipt(photo, onStage, ctrl.signal) : await readSample(onStage);
+      if (ctrl.signal.aborted) return;
+      setS({ ...EMPTY_SESSION, photo, items: r.items, printedTotal: r.printedTotal, noteDiscount: r.noteDiscount, printedService: r.printedService });
+      setPhase({ kind: 'concluido', items: r.items.length, total: r.printedTotal || sumItems(r.items), simulated: r.simulated });
+    } catch (e) {
+      if (ctrl.signal.aborted) return;
+      if (e instanceof IllegibleError) setPhase({ kind: 'ilegivel', reason: e.reason, message: e.detail });
+      else if (e instanceof ReadError) setPhase({ kind: 'falha', fail: e.kind, message: e.message });
+      else setPhase({ kind: 'falha', fail: 'resposta', message: 'Algo deu errado ao ler a imagem. Tente outra foto.' });
+    }
   }, []);
 
-  const onReviewChange = (items: Item[], printedTotal: number, corrected: boolean) =>
-    setS((cur) => ({ ...cur, items, printedTotal, remaining: freshRemaining(items), corrections: cur.corrections + (corrected ? 1 : 0) }));
+  const startRead = (photo: string) => {
+    if (!getApiKey()) return setKeySheet({ photo });
+    runRead(photo);
+  };
+
+  const backToCamera = () => {
+    reading.current?.abort();
+    setS(EMPTY_SESSION);
+    setScreen('captura');
+  };
+
+  const typeManually = () => {
+    reading.current?.abort();
+    setSimulated(false);
+    setS(EMPTY_SESSION);
+    setScreen('revisao');
+  };
+
+  const onReviewChange = (items: Item[], t: { printedTotal: number; noteDiscount: number }) =>
+    setS((cur) => ({ ...cur, items, ...t, corrections: cur.corrections + 1 }));
 
   const record = (next: Session) => {
     history.current.push({ remaining: s.remaining, sel });
@@ -47,7 +85,10 @@ export default function App() {
   const calculate = () => {
     const picks = s.items
       .filter((i) => (sel[i.id] ?? 0) > 0 && (s.remaining[i.id] ?? 0) > 0)
-      .map((i) => ({ itemId: i.id, name: i.name, qty: Math.min(sel[i.id], s.remaining[i.id]), unitPrice: i.unitPrice }));
+      .map((i) => {
+        const qty = Math.min(sel[i.id], s.remaining[i.id]);
+        return { itemId: i.id, name: i.name, qty, value: pickValue(s, i, qty) };
+      });
     record(applyPerson(s, personFromPicks(picks, feeOn ? feePct : 0)));
   };
 
@@ -62,10 +103,16 @@ export default function App() {
   };
 
   const reset = () => {
+    reading.current?.abort();
     history.current = [];
-    setS(EMPTY);
+    setS(EMPTY_SESSION);
     setSel({});
     setScreen('captura');
+  };
+
+  const flash = (t: string) => {
+    setToast(t);
+    setTimeout(() => setToast(null), 2200);
   };
 
   const share = async () => {
@@ -88,60 +135,66 @@ export default function App() {
     }
   };
 
-  const flash = (t: string) => {
-    setToast(t);
-    setTimeout(() => setToast(null), 2200);
-  };
-
   const last = s.people[s.people.length - 1];
 
   return (
     <div className="device">
-      {screen === 'captura' && <Capture onPhoto={process} onDemo={() => process(undefined)} />}
-      {screen === 'processando' && <Processing photo={s.photo} progress={progress} />}
+      {screen === 'captura' && <Capture onPhoto={startRead} onDemo={() => runRead(undefined)} onKey={() => setKeySheet({})} aiOn={aiOn} />}
+      {screen === 'leitura' && (
+        <Reading
+          phase={phase}
+          photo={s.photo}
+          simulated={simulated}
+          onCancel={backToCamera}
+          onContinue={() => setScreen('revisao')}
+          onRetry={() => runRead(s.photo)}
+          onRetake={backToCamera}
+          onManual={typeManually}
+          onKey={() => setKeySheet({ photo: s.photo })}
+        />
+      )}
       {screen === 'revisao' && (
         <Review
           items={s.items}
           printedTotal={s.printedTotal}
+          noteDiscount={s.noteDiscount}
+          printedService={s.printedService}
           corrections={s.corrections}
-          simulated={READER_IS_SIMULATED}
+          simulated={simulated}
+          canReprocess={!!s.photo}
           onChange={onReviewChange}
-          onReprocess={() => process(s.photo)}
-          onConfirm={() => setScreen('resumo')}
+          onReprocess={() => runRead(s.photo)}
+          onConfirm={() => { setS((cur) => startSplit(cur)); setScreen('resumo'); }}
           onBack={reset}
         />
       )}
       {screen === 'resumo' && (
-        <NoteSummary
-          s={s}
-          onStart={() => setScreen('itens')}
-          onBack={s.people.length === 0 ? () => setScreen('revisao') : undefined}
-        />
+        <NoteSummary s={s} onStart={() => setScreen('itens')} onBack={s.people.length === 0 ? () => setScreen('revisao') : undefined} />
       )}
       {screen === 'itens' && (
         <Items
-          s={s}
-          sel={sel}
-          setSel={setSel}
-          feeOn={feeOn}
-          setFeeOn={setFeeOn}
-          feePct={feePct}
-          setFeePct={setFeePct}
-          onCalculate={calculate}
-          onSplit={split}
-          onBack={() => setScreen('resumo')}
+          s={s} sel={sel} setSel={setSel} feeOn={feeOn} setFeeOn={setFeeOn} feePct={feePct} setFeePct={setFeePct}
+          onCalculate={calculate} onSplit={split} onBack={() => setScreen('resumo')}
         />
       )}
       {screen === 'resultado' && last && (
-        <Result
-          s={s}
-          p={last}
-          onNext={() => setScreen('itens')}
-          onEnd={() => { setFinalFrom('resultado'); setScreen('final'); }}
-          onBack={undo}
+        <Result s={s} p={last} onNext={() => setScreen('itens')} onEnd={() => setScreen('final')} onBack={undo} />
+      )}
+      {screen === 'final' && <Final s={s} onNew={reset} onShare={share} onBack={() => setScreen(last ? 'resultado' : 'itens')} />}
+
+      {keySheet && (
+        <KeySheet
+          onClose={() => { setKeySheet(null); setAiOn(!!getApiKey()); }}
+          onSaved={() => {
+            const photo = keySheet.photo;
+            setKeySheet(null);
+            setAiOn(true);
+            if (photo) runRead(photo);
+            else flash('Leitura inteligente ativada');
+          }}
+          onSample={keySheet.photo ? () => { setKeySheet(null); runRead(undefined); } : undefined}
         />
       )}
-      {screen === 'final' && <Final s={s} onNew={reset} onShare={share} onBack={() => setScreen(last ? finalFrom : 'itens')} />}
       {toast && <div className="toast" role="status">{toast}</div>}
     </div>
   );
