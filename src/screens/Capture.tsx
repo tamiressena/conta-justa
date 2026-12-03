@@ -1,6 +1,7 @@
 // Tela 1 — Captura da nota (Figma "01 Captura")
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertFilled, Check, ImageIcon, Refresh, X } from '../icons';
+import { BrandMark } from '../BrandMark';
 
 const LINES: Array<[number, number]> = [
   [120, 40], [90, 30], [150, 34], [110, 30], [130, 36], [80, 28], [120, 40], [90, 30], [150, 34], [110, 30],
@@ -127,11 +128,13 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
     <div className="screen dark capture">
       {stream ? <video ref={videoRef} className="cam-feed" autoPlay playsInline muted aria-label="Imagem da câmera" /> : <Ambient />}
       {flash && <div className="cam-flash" />}
-      <div className="cam-scrim top" />
       <div className="cam-scrim bottom" />
       <div className="screen-top" />
       <div className="capture-title">
-        <span className="h-nav" style={{ color: '#fff' }}>Conta Justa</span>
+        <div className="brand-chip">
+          <BrandMark size={26} />
+          <span className="h-nav">Conta Justa</span>
+        </div>
       </div>
       <div className="capture-body">
         {cam !== 'live' && (

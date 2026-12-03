@@ -10,6 +10,7 @@ import { NoteSummary } from './screens/NoteSummary';
 import { Reading, ReadPhase } from './screens/Reading';
 import { Result } from './screens/Result';
 import { Review } from './screens/Review';
+import { Splash } from './screens/Splash';
 
 type Screen = 'captura' | 'leitura' | 'revisao' | 'resumo' | 'itens' | 'resultado' | 'final';
 
@@ -23,6 +24,7 @@ export default function App() {
   const [feeOn, setFeeOn] = useState(true);
   const [feePct, setFeePct] = useState(10);
   const [toast, setToast] = useState<string | null>(null);
+  const [splash, setSplash] = useState<'on' | 'saindo' | 'off'>('on');
   const history = useRef<Array<{ remaining: Record<string, number>; sel: Selection }>>([]);
   const reading = useRef<AbortController | null>(null);
 
@@ -130,7 +132,7 @@ export default function App() {
   const last = s.people[s.people.length - 1];
 
   return (
-    <div className="device">
+    <div className={`device${splash === 'saindo' ? ' revealing' : ''}`}>
       {screen === 'captura' && <Capture onPhoto={runRead} />}
       {screen === 'leitura' && (
         <Reading
@@ -174,6 +176,7 @@ export default function App() {
       {screen === 'final' && <Final s={s} onNew={reset} onShare={share} onBack={() => setScreen(last ? 'resultado' : 'itens')} />}
 
       {toast && <div className="toast" role="status">{toast}</div>}
+      {splash !== 'off' && <Splash onExit={() => setSplash('saindo')} onDone={() => setSplash('off')} />}
     </div>
   );
 }
