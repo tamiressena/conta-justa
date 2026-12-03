@@ -326,3 +326,53 @@ input { font: inherit; color: inherit; }
 .cam-off-small { font-size: 12px; color: rgba(255,255,255,0.6); }
 .cam-flash { position: absolute; inset: 0; background: #fff; opacity: 0.7; z-index: 2; pointer-events: none; }
 .shutter:disabled { opacity: 0.5; }
+
+/* ---------- Splash de abertura ---------- */
+.splash {
+  position: absolute; inset: 0; z-index: 100;
+  display: grid; place-items: center; overflow: hidden;
+  cursor: pointer;
+}
+.splash-zoom { position: relative; width: var(--logo); height: var(--logo); display: grid; place-items: center; will-change: transform; }
+/* A cor roxa é a "sombra" de um círculo transparente: quando o círculo cresce, abre uma janela para o app. */
+.splash-hole {
+  position: absolute; left: 50%; top: 50%;
+  width: 0; height: 0; transform: translate(-50%, -50%);
+  border-radius: 50%; box-shadow: 0 0 0 300vmax #3F37D9;
+}
+.splash-glow {
+  position: absolute; left: 50%; top: 50%; width: 420%; height: 420%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.45) 0%, rgba(139, 92, 246, 0) 62%);
+  pointer-events: none;
+}
+.splash-logo { position: relative; overflow: visible; fill: #fff; }
+.splash-logo path { transform-box: fill-box; }
+.cj-head, .cj-plate { transform-origin: 50% 50%; }
+
+.cj-plate { animation: cj-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.05s both; }
+.cj-seg { animation: cj-spin 0.75s cubic-bezier(0.22, 1.2, 0.36, 1) both; }
+.cj-s0 { animation-delay: 0.12s; } .cj-s1 { animation-delay: 0.22s; } .cj-s2 { animation-delay: 0.32s; }
+.cj-head { animation: cj-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.cj-h0 { animation-delay: 0.62s; } .cj-h1 { animation-delay: 0.7s; } .cj-h2 { animation-delay: 0.78s; }
+
+/* Saída: o prato some, a janela se abre e a roda avança girando até sair da tela. */
+.splash.exit .cj-plate { animation: cj-shrink 0.22s cubic-bezier(0.55, 0, 1, 0.45) both; }
+.splash.exit .splash-hole { animation: cj-iris 0.3s cubic-bezier(0.3, 0, 0.2, 1) both; }
+.splash.exit .splash-glow { animation: cj-fade 0.25s ease-out both; }
+.splash.exit .splash-zoom { animation: cj-zoom 0.65s cubic-bezier(0.7, 0, 0.84, 0) 0.2s both; }
+.device.revealing > .screen { animation: cj-home 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both; }
+
+@keyframes cj-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes cj-spin { from { transform: rotate(-140deg); opacity: 0; } 35% { opacity: 1; } to { transform: rotate(0); opacity: 1; } }
+@keyframes cj-shrink { to { transform: scale(0); opacity: 0; } }
+@keyframes cj-iris { from { width: 0; height: 0; } to { width: var(--hole); height: var(--hole); } }
+@keyframes cj-fade { to { opacity: 0; } }
+@keyframes cj-zoom { from { transform: scale(1) rotate(0); } to { transform: scale(18) rotate(40deg); } }
+@keyframes cj-home { from { transform: scale(1.08); } to { transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash *, .device.revealing > .screen { animation: none !important; }
+  .splash { background: #3F37D9; }
+  .splash-hole { display: none; }
+  .splash.exit { animation: cj-fade 0.3s ease-out both; }
+}
