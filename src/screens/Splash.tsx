@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { LOGO_CENTER, LOGO_HEADS, LOGO_PLATE, LOGO_SEGMENTS, LOGO_SIZE, LOGO_VIEWBOX } from '../logoPaths';
 
 const LOGO_PX = 148; // tamanho do símbolo na splash
-const HOLE_R = 19; // raio da janela, um pouco maior que o prato (16)
+const HOLE_R = 28; // raio da janela: maior que o prato (16), com folga antes do anel (46)
 const HOLE_PX = (HOLE_R * 2 * LOGO_PX) / LOGO_SIZE;
 const BUILD_MS = 1250; // montagem do logo + pausa curta
 const EXIT_MS = 850; // abertura + mergulho na tela inicial
