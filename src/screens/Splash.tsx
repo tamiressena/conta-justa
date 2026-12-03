@@ -1,10 +1,11 @@
 // Splash de abertura: o logo se monta (prato, corpos girando, cabeças) e depois
 // o prato vira uma janela que se abre e "atravessa" a roda até a tela inicial.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { LOGO_CENTER, LOGO_HEADS, LOGO_INNER_R, LOGO_PLATE, LOGO_SEGMENTS, LOGO_SIZE, LOGO_VIEWBOX } from '../logoPaths';
+import { LOGO_CENTER, LOGO_HEADS, LOGO_PLATE, LOGO_SEGMENTS, LOGO_SIZE, LOGO_VIEWBOX } from '../logoPaths';
 
 const LOGO_PX = 148; // tamanho do símbolo na splash
-const HOLE_PX = ((LOGO_INNER_R - 4) * 2 * LOGO_PX) / LOGO_SIZE; // janela cabe dentro do anel
+const HOLE_R = 19; // raio da janela, um pouco maior que o prato (16)
+const HOLE_PX = (HOLE_R * 2 * LOGO_PX) / LOGO_SIZE;
 const BUILD_MS = 1250; // montagem do logo + pausa curta
 const EXIT_MS = 850; // abertura + mergulho na tela inicial
 

@@ -367,7 +367,7 @@ input { font: inherit; color: inherit; }
 @keyframes cj-shrink { to { transform: scale(0); opacity: 0; } }
 @keyframes cj-iris { from { width: 0; height: 0; } to { width: var(--hole); height: var(--hole); } }
 @keyframes cj-fade { to { opacity: 0; } }
-@keyframes cj-zoom { from { transform: scale(1) rotate(0); } to { transform: scale(18) rotate(40deg); } }
+@keyframes cj-zoom { from { transform: scale(1) rotate(0); } to { transform: scale(56) rotate(40deg); } }
 @keyframes cj-home { from { transform: scale(1.08); } to { transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
