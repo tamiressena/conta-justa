@@ -136,7 +136,7 @@ input { font: inherit; color: inherit; }
 /* ---------- Tela 1: captura ---------- */
 .ambient { position: absolute; border-radius: 50%; filter: blur(55px); opacity: 0.55; pointer-events: none; }
 .capture-title { display: flex; justify-content: center; align-items: center; padding: 8px 20px 0; position: relative; z-index: 1; min-height: 34px; }
-.brand-chip { display: inline-flex; align-items: center; gap: 8px; color: #fff; }
+.brand-chip { display: inline-flex; align-items: center; gap: 8px; color: #1F2233; }
 .brand-chip .h-nav { font-weight: 800; font-size: 17px; line-height: 1; }
 .capture-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 28px 20px calc(24px + var(--safe-bottom)); position: relative; z-index: 1; min-height: 0; }
 .scan-frame { position: relative; width: 310px; max-width: 100%; flex: 1 1 auto; max-height: 453px; min-height: 260px; }
@@ -318,7 +318,6 @@ input { font: inherit; color: inherit; }
 .capture { background: #0d0c1d; }
 .cam-feed { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cam-scrim { position: absolute; left: 0; right: 0; pointer-events: none; z-index: 0; }
-.cam-scrim.top { top: 0; height: 200px; background: linear-gradient(180deg, rgba(10,9,28,0.85) 35%, transparent); }
 .cam-scrim.bottom { bottom: 0; height: 360px; background: linear-gradient(0deg, rgba(10,9,28,0.85) 35%, transparent); }
 .capture .capture-body { justify-content: flex-end; }
 .capture-bottom { display: flex; flex-direction: column; align-items: center; padding-bottom: 24px; }

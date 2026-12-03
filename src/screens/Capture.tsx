@@ -128,7 +128,6 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
     <div className="screen dark capture">
       {stream ? <video ref={videoRef} className="cam-feed" autoPlay playsInline muted aria-label="Imagem da câmera" /> : <Ambient />}
       {flash && <div className="cam-flash" />}
-      <div className="cam-scrim top" />
       <div className="cam-scrim bottom" />
       <div className="screen-top" />
       <div className="capture-title">
