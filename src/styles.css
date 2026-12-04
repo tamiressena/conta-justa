@@ -367,9 +367,9 @@ input { font: inherit; color: inherit; }
 .splash-bg {
   position: absolute; inset: 0;
   background:
-    radial-gradient(110% 60% at var(--ax) var(--ay), rgba(99, 102, 241, 0.55), rgba(99, 102, 241, 0) 62%),
-    radial-gradient(95% 55% at var(--bx) var(--by), rgba(139, 92, 246, 0.28), rgba(139, 92, 246, 0) 64%),
-    linear-gradient(168deg, #4A42E0 0%, #3F37D9 48%, #3830C9 100%);
+    radial-gradient(110% 60% at var(--ax) var(--ay), rgba(124, 128, 255, 0.85), rgba(99, 102, 241, 0) 64%),
+    radial-gradient(95% 55% at var(--bx) var(--by), rgba(139, 92, 246, 0.6), rgba(139, 92, 246, 0) 66%),
+    linear-gradient(168deg, #4F46E5 0%, #3F37D9 45%, #2C24A6 100%);
   -webkit-mask: radial-gradient(circle at 50% calc(50% + var(--lift)), transparent var(--hr), #000 calc(var(--hr) + 1px));
           mask: radial-gradient(circle at 50% calc(50% + var(--lift)), transparent var(--hr), #000 calc(var(--hr) + 1px));
   /* Os dois pontos de luz derivam devagar, num ciclo contínuo (ida e volta), sem emenda visível. */
