@@ -99,16 +99,29 @@ type GeminiOutcome =
 
 async function askGemini(key: string, image: { base64: string; mime: string }, signal?: AbortSignal): Promise<GeminiOutcome> {
   let res: Response | null = null;
-  for (const model of MODELS) {
-    res = await fetch(`${ENDPOINT}/${model}:generateContent`, {
+  const ask = (model: string, sharp: boolean) =>
+    fetch(`${ENDPOINT}/${model}:generateContent`, {
       method: 'POST',
       signal,
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ inline_data: { mime_type: image.mime, data: image.base64 } }, { text: PROMPT }] }],
-        generationConfig: { temperature: 0, responseMimeType: 'application/json', responseSchema: SCHEMA },
+        generationConfig: {
+          temperature: 0,
+          responseMimeType: 'application/json',
+          responseSchema: SCHEMA,
+          // Lê a imagem na resolução mais alta: letras pequenas da nota ficam legíveis.
+          ...(sharp ? { mediaResolution: 'MEDIA_RESOLUTION_HIGH' } : {}),
+        },
       }),
     });
+  for (const model of MODELS) {
+    res = await ask(model, true);
+    // Se o modelo não aceitar a resolução alta, tenta de novo do jeito padrão.
+    if (res.status === 400) {
+      const again = await ask(model, false);
+      if (again.ok) res = again;
+    }
     if (res.status !== 404) break;
   }
   if (!res!.ok) {

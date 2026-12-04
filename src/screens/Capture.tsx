@@ -69,10 +69,12 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
     }
     setCam('starting');
     navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+      // Pede a maior resolução que a câmera tiver (até 4K); o navegador escolhe a mais próxima.
+      .getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false })
       .then((st) => {
         if (!active) return st.getTracks().forEach((t) => t.stop());
         s = st;
+        keepFocused(st.getVideoTracks()[0]);
         setStream(st);
         setCam('live');
       })
@@ -117,11 +119,15 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
     }
     setFlash(true);
     setTimeout(() => setFlash(false), 180);
+    // Melhor caminho: foto de verdade da câmera (resolução total e foco automático), onde o navegador permite.
+    const photo = await takeFullPhoto(stream?.getVideoTracks()[0]);
+    if (photo) return onPhoto(photo);
+    // Alternativa: copia o quadro atual do vídeo, já na resolução máxima pedida à câmera.
     const c = document.createElement('canvas');
     c.width = v.videoWidth;
     c.height = v.videoHeight;
     c.getContext('2d')!.drawImage(v, 0, 0);
-    onPhoto(c.toDataURL('image/jpeg', 0.9));
+    onPhoto(c.toDataURL('image/jpeg', 0.95));
   };
 
   return (
@@ -178,4 +184,40 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
       <input ref={galleryInput} type="file" accept="image/*" hidden onChange={(e) => readFile(e.target.files?.[0])} />
     </div>
   );
+}
+
+/* ------------------------------ câmera: foco e foto em alta ------------------------------ */
+
+/** Liga o foco automático contínuo quando a câmera oferece (a maioria dos Android). */
+function keepFocused(track?: MediaStreamTrack) {
+  try {
+    const modes = (track?.getCapabilities?.() as { focusMode?: string[] } | undefined)?.focusMode ?? [];
+    if (modes.includes('continuous')) {
+      track!.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {});
+    }
+  } catch { /* câmera sem esse controle */ }
+}
+
+type ImageCaptureLike = { takePhoto: (settings?: object) => Promise<Blob> };
+declare global {
+  interface Window { ImageCapture?: new (track: MediaStreamTrack) => ImageCaptureLike }
+}
+
+/** Tira uma foto com a resolução total do sensor (Chrome no Android). Em outros navegadores devolve null. */
+async function takeFullPhoto(track?: MediaStreamTrack): Promise<string | null> {
+  if (!track || !window.ImageCapture) return null;
+  try {
+    const blob = await Promise.race([
+      new window.ImageCapture(track).takePhoto(),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('tempo')), 4000)),
+    ]);
+    return await new Promise<string>((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result));
+      r.onerror = () => reject(r.error);
+      r.readAsDataURL(blob);
+    });
+  } catch {
+    return null;
+  }
 }

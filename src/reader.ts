@@ -30,25 +30,36 @@ export class IllegibleError extends Error {
 }
 
 /* ------------------------------ imagem ------------------------------ */
-/** Reduz a foto (lado maior até 1800 px, JPEG) para enviar mais rápido e gastar menos cota. */
+/**
+ * Prepara a foto para envio: mantém resolução alta (lado maior até 3000 px) para as letras pequenas
+ * da nota continuarem legíveis, e só comprime mais se passar do limite de tamanho do servidor.
+ */
 export async function prepareImage(dataUrl: string): Promise<{ base64: string; mime: string }> {
   const img = new Image();
   img.src = dataUrl;
   await img.decode();
-  const max = 1800;
-  const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-  const w = Math.round(img.naturalWidth * scale);
-  const h = Math.round(img.naturalHeight * scale);
-  if (Math.min(w, h) < 200) throw new IllegibleError('ilegivel', 'A imagem é pequena demais para ler os itens.');
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(img, 0, 0, w, h);
-  const out = c.toDataURL('image/jpeg', 0.85);
-  return { base64: out.split(',')[1], mime: 'image/jpeg' };
+  if (Math.min(img.naturalWidth, img.naturalHeight) < 200) {
+    throw new IllegibleError('ilegivel', 'A imagem é pequena demais para ler os itens.');
+  }
+  const LIMIT = 3_800_000; // tamanho máximo aceito pela função do servidor (base64)
+  const tries: Array<[number, number]> = [[3000, 0.92], [3000, 0.85], [2400, 0.85], [2000, 0.8]];
+  let out = '';
+  for (const [max, quality] of tries) {
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.round(img.naturalWidth * scale);
+    const h = Math.round(img.naturalHeight * scale);
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext('2d')!;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, w, h);
+    out = c.toDataURL('image/jpeg', quality).split(',')[1];
+    if (out.length <= LIMIT) break;
+  }
+  return { base64: out, mime: 'image/jpeg' };
 }
 
 /* ------------------------------ resposta da IA ------------------------------ */
