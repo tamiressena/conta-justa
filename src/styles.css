@@ -330,10 +330,19 @@ input { font: inherit; color: inherit; }
 
 /* ---------- Splash de abertura ---------- */
 .splash {
+  --lift: -64px; /* símbolo e nome um pouco acima do centro */
   position: absolute; inset: 0; z-index: 100;
   display: grid; place-items: center; overflow: hidden;
   cursor: pointer;
 }
+.splash-name {
+  position: absolute; left: 0; right: 0; top: calc(50% + var(--lift) + var(--logo) / 2 + 22px);
+  text-align: center; color: #fff; font-family: 'Manrope', sans-serif; font-weight: 800;
+  font-size: 36px; line-height: 1; letter-spacing: -0.01em;
+  /* Mesma entrada das cabeças (cj-pop), logo depois delas: anel → cabeças → nome. */
+  animation: cj-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) 0.95s both;
+}
+.splash.exit .splash-name { animation: cj-fade 0.2s ease-out both; }
 .splash-tap {
   position: absolute; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom));
   display: flex; flex-direction: column; align-items: center; gap: 14px;
@@ -347,7 +356,7 @@ input { font: inherit; color: inherit; }
 }
 @keyframes cj-tap-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes cj-tap-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35); } 70%, 100% { box-shadow: 0 0 0 18px rgba(255, 255, 255, 0); } }
-.splash-zoom { position: relative; width: var(--logo); height: var(--logo); display: grid; place-items: center; will-change: transform; }
+.splash-zoom { position: relative; top: var(--lift); width: var(--logo); height: var(--logo); display: grid; place-items: center; will-change: transform; }
 /* A cor roxa é a "sombra" de um círculo transparente: quando o círculo cresce, abre uma janela para o app. */
 .splash-hole {
   position: absolute; left: 50%; top: 50%;
