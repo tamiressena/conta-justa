@@ -48,7 +48,7 @@ export function ReceiptPreview({ hints = true, style }: { hints?: boolean; style
   );
 }
 
-export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
+export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => void; openRef?: React.MutableRefObject<(() => void) | null> }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const camInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
@@ -57,7 +57,6 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
   // starting: pedindo a câmera | live: câmera ao vivo no app | blocked: permissão negada | unsupported: navegador/endereço sem acesso
   const [cam, setCam] = useState<'starting' | 'live' | 'blocked' | 'unsupported'>('starting');
   const [attempt, setAttempt] = useState(0);
-  const [flash, setFlash] = useState(false);
 
   // Abre a câmera ao vivo dentro do app. Só se ela for bloqueada usamos a câmera do sistema.
   useEffect(() => {
@@ -68,11 +67,13 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
       return;
     }
     setCam('starting');
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false })
+    openCamera(facing)
       .then((st) => {
         if (!active) return st.getTracks().forEach((t) => t.stop());
+        // A pessoa já foi para a câmera do celular: não segura a câmera agora; liga ao voltar.
+        if (document.visibilityState === 'hidden') return st.getTracks().forEach((t) => t.stop());
         s = st;
+        keepFocused(st.getVideoTracks()[0]);
         setStream(st);
         setCam('live');
       })
@@ -101,33 +102,45 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
     r.readAsDataURL(f);
   };
 
-  /** Tira a foto do próprio vídeo da câmera, sem abrir o app de câmera do celular. */
-  const shoot = async () => {
-    if (cam === 'starting') return;
-    if (cam !== 'live') return camInput.current?.click(); // alternativa quando a câmera ao vivo está bloqueada
-    const v = videoRef.current;
-    if (!v) return;
-    if (!v.videoWidth) {
-      await new Promise<void>((res) => {
-        const done = () => res();
-        v.addEventListener('loadeddata', done, { once: true });
-        setTimeout(done, 1500);
-      });
-      if (!v.videoWidth) return;
-    }
-    setFlash(true);
-    setTimeout(() => setFlash(false), 180);
-    const c = document.createElement('canvas');
-    c.width = v.videoWidth;
-    c.height = v.videoHeight;
-    c.getContext('2d')!.drawImage(v, 0, 0);
-    onPhoto(c.toDataURL('image/jpeg', 0.9));
+  /**
+   * O botão de foto abre a câmera do próprio celular: ela tem o foco e o tratamento de imagem do aparelho,
+   * bem melhores que a câmera dentro do navegador. A imagem ao vivo fica só como fundo da tela.
+   */
+  const openNative = () => {
+    // Solta a câmera para o app de câmera do celular poder usá-la; ela volta quando a pessoa retorna.
+    stream?.getTracks().forEach((t) => t.stop());
+    camInput.current?.click();
   };
+  const shoot = () => {
+    if (cam !== 'starting') openNative();
+  };
+  // Permite que o toque na splash abra a câmera do celular direto.
+  if (openRef) openRef.current = openNative;
+
+  // Ao voltar da câmera do celular (inclusive sem tirar foto), liga de novo a imagem ao vivo.
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      const ended = !stream || stream.getVideoTracks().every((t) => t.readyState === 'ended');
+      if (ended && cam !== 'blocked' && cam !== 'unsupported') setAttempt((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('focus', back);
+    return () => {
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('focus', back);
+    };
+  }, [stream, cam]);
 
   return (
-    <div className="screen dark capture">
+    <div
+      className="screen dark capture"
+      onClick={(e) => {
+        // Toque em qualquer parte da imagem (fora dos botões) para focar ali.
+        if (stream && videoRef.current && !(e.target as HTMLElement).closest('button')) focusAt(stream.getVideoTracks()[0], videoRef.current, e.clientX, e.clientY);
+      }}
+    >
       {stream ? <video ref={videoRef} className="cam-feed" autoPlay playsInline muted aria-label="Imagem da câmera" /> : <Ambient />}
-      {flash && <div className="cam-flash" />}
       <div className="cam-scrim bottom" />
       <div className="screen-top" />
       <div className="capture-title">
@@ -178,4 +191,65 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
       <input ref={galleryInput} type="file" accept="image/*" hidden onChange={(e) => readFile(e.target.files?.[0])} />
     </div>
   );
+}
+
+/* ------------------------------ câmera: foco e foto em alta ------------------------------ */
+
+const HIGH = { width: { ideal: 3840 }, height: { ideal: 2160 } };
+
+/**
+ * Abre a câmera. Em celulares com várias câmeras traseiras (ex.: Galaxy S24), o Chrome às vezes escolhe
+ * a grande-angular, que não foca de perto e deixa a nota borrada. Aqui escolhemos a câmera principal.
+ */
+async function openCamera(facing: 'environment' | 'user'): Promise<MediaStream> {
+  const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, ...HIGH }, audio: false });
+  if (facing !== 'environment') return st;
+  try {
+    const current = st.getVideoTracks()[0];
+    const main = await mainBackCamera();
+    if (!main || main === current.getSettings().deviceId) return st;
+    current.stop();
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: main }, ...HIGH }, audio: false });
+    } catch {
+      return await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, ...HIGH }, audio: false });
+    }
+  } catch {
+    return st;
+  }
+}
+
+/** Câmera traseira principal: no Android é a de menor número ("camera2 0, facing back"). */
+async function mainBackCamera(): Promise<string | null> {
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+  const back = cams
+    .map((d) => ({ id: d.deviceId, m: /camera2 (\d+), facing back/i.exec(d.label) }))
+    .filter((c): c is { id: string; m: RegExpExecArray } => !!c.m)
+    .sort((a, b) => Number(a.m[1]) - Number(b.m[1]));
+  return back[0]?.id ?? null;
+}
+
+/** Toque na imagem para focar naquele ponto (Chrome no Android). */
+function focusAt(track: MediaStreamTrack | undefined, video: HTMLVideoElement, x: number, y: number) {
+  if (!track) return;
+  const r = video.getBoundingClientRect();
+  const point = { x: (x - r.left) / r.width, y: (y - r.top) / r.height };
+  try {
+    const caps = (track.getCapabilities?.() ?? {}) as { focusMode?: string[] };
+    if (!caps.focusMode?.includes('single-shot')) return;
+    track
+      .applyConstraints({ advanced: [{ pointsOfInterest: [point], focusMode: 'single-shot' } as MediaTrackConstraintSet] })
+      .then(() => setTimeout(() => keepFocused(track), 1500))
+      .catch(() => {});
+  } catch { /* câmera sem esse controle */ }
+}
+
+/** Liga o foco automático contínuo quando a câmera oferece (a maioria dos Android). */
+function keepFocused(track?: MediaStreamTrack) {
+  try {
+    const modes = (track?.getCapabilities?.() as { focusMode?: string[] } | undefined)?.focusMode ?? [];
+    if (modes.includes('continuous')) {
+      track!.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {});
+    }
+  } catch { /* câmera sem esse controle */ }
 }

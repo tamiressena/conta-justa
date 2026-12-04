@@ -27,6 +27,7 @@ export default function App() {
   const [splash, setSplash] = useState<'on' | 'saindo' | 'off'>('on');
   const history = useRef<Array<{ remaining: Record<string, number>; sel: Selection }>>([]);
   const reading = useRef<AbortController | null>(null);
+  const openCamera = useRef<(() => void) | null>(null); // abre a câmera do celular (usado pelo toque na splash)
 
   /** Lê a foto com a IA (ou a nota de exemplo, sem foto). */
   const runRead = useCallback(async (photo?: string) => {
@@ -133,7 +134,7 @@ export default function App() {
 
   return (
     <div className={`device${splash === 'saindo' ? ' revealing' : ''}`}>
-      {screen === 'captura' && <Capture onPhoto={runRead} />}
+      {screen === 'captura' && <Capture onPhoto={runRead} openRef={openCamera} />}
       {screen === 'leitura' && (
         <Reading
           phase={phase}
@@ -176,7 +177,7 @@ export default function App() {
       {screen === 'final' && <Final s={s} onNew={reset} onShare={share} onBack={() => setScreen(last ? 'resultado' : 'itens')} />}
 
       {toast && <div className="toast" role="status">{toast}</div>}
-      {splash !== 'off' && <Splash onExit={() => setSplash('saindo')} onDone={() => setSplash('off')} />}
+      {splash !== 'off' && <Splash onExit={() => setSplash('saindo')} onDone={() => setSplash('off')} onTap={() => openCamera.current?.()} />}
     </div>
   );
 }

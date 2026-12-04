@@ -1,6 +1,7 @@
 // Splash de abertura: o logo se monta (prato, corpos girando, cabeças) e depois
 // o prato vira uma janela que se abre e "atravessa" a roda até a tela inicial.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Camera } from '../icons';
 import { LOGO_CENTER, LOGO_HEADS, LOGO_PLATE, LOGO_SEGMENTS, LOGO_SIZE, LOGO_VIEWBOX } from '../logoPaths';
 
 const LOGO_PX = 148; // tamanho do símbolo na splash
@@ -9,7 +10,7 @@ const HOLE_PX = (HOLE_R * 2 * LOGO_PX) / LOGO_SIZE;
 const BUILD_MS = 1250; // montagem do logo + pausa curta
 const EXIT_MS = 850; // abertura + mergulho na tela inicial
 
-export function Splash({ onExit, onDone }: { onExit: () => void; onDone: () => void }) {
+export function Splash({ onExit, onDone, onTap }: { onExit: () => void; onDone: () => void; onTap?: () => void }) {
   const [leaving, setLeaving] = useState(false);
   const svg = useRef<SVGSVGElement>(null);
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -22,8 +23,10 @@ export function Splash({ onExit, onDone }: { onExit: () => void; onDone: () => v
     });
   }, []);
 
+  // Depois que o logo se monta, a splash espera um toque: esse toque abre a câmera do celular.
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setLeaving(true), reduce ? 600 : BUILD_MS);
+    const t = setTimeout(() => setReady(true), reduce ? 600 : BUILD_MS);
     return () => clearTimeout(t);
   }, [reduce]);
 
@@ -38,9 +41,13 @@ export function Splash({ onExit, onDone }: { onExit: () => void; onDone: () => v
     <div
       className={`splash${leaving ? ' exit' : ''}`}
       style={{ '--logo': `${LOGO_PX}px`, '--hole': `${HOLE_PX}px` } as React.CSSProperties}
-      onClick={() => setLeaving(true)}
-      role="img"
-      aria-label="Conta Justa"
+      onClick={() => {
+        if (leaving) return;
+        onTap?.();
+        setLeaving(true);
+      }}
+      role="button"
+      aria-label="Conta Justa. Toque para fotografar a nota"
     >
       <div className="splash-zoom">
         <div className="splash-hole" />
@@ -51,6 +58,12 @@ export function Splash({ onExit, onDone }: { onExit: () => void; onDone: () => v
           <path className="cj-plate" d={LOGO_PLATE} />
         </svg>
       </div>
+      {ready && !leaving && (
+        <div className="splash-tap" aria-hidden="true">
+          <span className="splash-tap-ring"><Camera size={26} color="#fff" /></span>
+          <span>Toque para fotografar</span>
+        </div>
+      )}
     </div>
   );
 }
