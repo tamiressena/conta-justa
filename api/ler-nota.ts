@@ -124,7 +124,10 @@ async function askGemini(key: string, image: { base64: string; mime: string }, s
       const again = await ask(model, false);
       if (again.ok) res = again;
     }
-    if (res.status !== 404) break;
+    // Funcionou, ou a chave foi recusada (outro modelo não resolve): para aqui.
+    if (res.ok || res.status === 401 || res.status === 403) break;
+    // Qualquer outra falha (modelo inexistente, sem cota gratuita para ele, instável): tenta o próximo modelo.
+    console.error('Modelo falhou, tentando o próximo', model, res.status);
   }
   if (!res!.ok) {
     let msg = '';
