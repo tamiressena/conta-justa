@@ -57,7 +57,6 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
   // starting: pedindo a câmera | live: câmera ao vivo no app | blocked: permissão negada | unsupported: navegador/endereço sem acesso
   const [cam, setCam] = useState<'starting' | 'live' | 'blocked' | 'unsupported'>('starting');
   const [attempt, setAttempt] = useState(0);
-  const [flash, setFlash] = useState(false);
 
   // Abre a câmera ao vivo dentro do app. Só se ela for bloqueada usamos a câmera do sistema.
   useEffect(() => {
@@ -101,32 +100,31 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
     r.readAsDataURL(f);
   };
 
-  /** Tira a foto do próprio vídeo da câmera, sem abrir o app de câmera do celular. */
-  const shoot = async () => {
+  /**
+   * O botão de foto abre a câmera do próprio celular: ela tem o foco e o tratamento de imagem do aparelho,
+   * bem melhores que a câmera dentro do navegador. A imagem ao vivo fica só como fundo da tela.
+   */
+  const shoot = () => {
     if (cam === 'starting') return;
-    if (cam !== 'live') return camInput.current?.click(); // alternativa quando a câmera ao vivo está bloqueada
-    const v = videoRef.current;
-    if (!v) return;
-    if (!v.videoWidth) {
-      await new Promise<void>((res) => {
-        const done = () => res();
-        v.addEventListener('loadeddata', done, { once: true });
-        setTimeout(done, 1500);
-      });
-      if (!v.videoWidth) return;
-    }
-    setFlash(true);
-    setTimeout(() => setFlash(false), 180);
-    // Melhor caminho: foto de verdade da câmera (resolução total e foco automático), onde o navegador permite.
-    const photo = await takeFullPhoto(stream?.getVideoTracks()[0]);
-    if (photo) return onPhoto(photo);
-    // Alternativa: copia o quadro atual do vídeo, já na resolução máxima pedida à câmera.
-    const c = document.createElement('canvas');
-    c.width = v.videoWidth;
-    c.height = v.videoHeight;
-    c.getContext('2d')!.drawImage(v, 0, 0);
-    onPhoto(c.toDataURL('image/jpeg', 0.95));
+    // Solta a câmera para o app de câmera do celular poder usá-la; ela volta quando a pessoa retorna.
+    stream?.getTracks().forEach((t) => t.stop());
+    camInput.current?.click();
   };
+
+  // Ao voltar da câmera do celular (inclusive sem tirar foto), liga de novo a imagem ao vivo.
+  useEffect(() => {
+    const back = () => {
+      if (document.visibilityState !== 'visible') return;
+      const ended = !stream || stream.getVideoTracks().every((t) => t.readyState === 'ended');
+      if (ended && cam !== 'blocked' && cam !== 'unsupported') setAttempt((n) => n + 1);
+    };
+    document.addEventListener('visibilitychange', back);
+    window.addEventListener('focus', back);
+    return () => {
+      document.removeEventListener('visibilitychange', back);
+      window.removeEventListener('focus', back);
+    };
+  }, [stream, cam]);
 
   return (
     <div
@@ -137,7 +135,6 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
       }}
     >
       {stream ? <video ref={videoRef} className="cam-feed" autoPlay playsInline muted aria-label="Imagem da câmera" /> : <Ambient />}
-      {flash && <div className="cam-flash" />}
       <div className="cam-scrim bottom" />
       <div className="screen-top" />
       <div className="capture-title">
@@ -249,28 +246,4 @@ function keepFocused(track?: MediaStreamTrack) {
       track!.applyConstraints({ advanced: [{ focusMode: 'continuous' } as MediaTrackConstraintSet] }).catch(() => {});
     }
   } catch { /* câmera sem esse controle */ }
-}
-
-type ImageCaptureLike = { takePhoto: (settings?: object) => Promise<Blob> };
-declare global {
-  interface Window { ImageCapture?: new (track: MediaStreamTrack) => ImageCaptureLike }
-}
-
-/** Tira uma foto com a resolução total do sensor (Chrome no Android). Em outros navegadores devolve null. */
-async function takeFullPhoto(track?: MediaStreamTrack): Promise<string | null> {
-  if (!track || !window.ImageCapture) return null;
-  try {
-    const blob = await Promise.race([
-      new window.ImageCapture(track).takePhoto(),
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('tempo')), 4000)),
-    ]);
-    return await new Promise<string>((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(String(r.result));
-      r.onerror = () => reject(r.error);
-      r.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
 }
