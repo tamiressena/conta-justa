@@ -48,7 +48,7 @@ export function ReceiptPreview({ hints = true, style }: { hints?: boolean; style
   );
 }
 
-export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
+export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => void; openRef?: React.MutableRefObject<(() => void) | null> }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const camInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
@@ -70,6 +70,8 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
     openCamera(facing)
       .then((st) => {
         if (!active) return st.getTracks().forEach((t) => t.stop());
+        // A pessoa já foi para a câmera do celular: não segura a câmera agora; liga ao voltar.
+        if (document.visibilityState === 'hidden') return st.getTracks().forEach((t) => t.stop());
         s = st;
         keepFocused(st.getVideoTracks()[0]);
         setStream(st);
@@ -104,12 +106,16 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
    * O botão de foto abre a câmera do próprio celular: ela tem o foco e o tratamento de imagem do aparelho,
    * bem melhores que a câmera dentro do navegador. A imagem ao vivo fica só como fundo da tela.
    */
-  const shoot = () => {
-    if (cam === 'starting') return;
+  const openNative = () => {
     // Solta a câmera para o app de câmera do celular poder usá-la; ela volta quando a pessoa retorna.
     stream?.getTracks().forEach((t) => t.stop());
     camInput.current?.click();
   };
+  const shoot = () => {
+    if (cam !== 'starting') openNative();
+  };
+  // Permite que o toque na splash abra a câmera do celular direto.
+  if (openRef) openRef.current = openNative;
 
   // Ao voltar da câmera do celular (inclusive sem tirar foto), liga de novo a imagem ao vivo.
   useEffect(() => {

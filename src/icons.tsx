@@ -104,3 +104,6 @@ export const Corner = ({ rotate = 0 }: { rotate?: number }) => (
     <path d="M2.5 46V16C2.5 8.54 8.54 2.5 16 2.5h30" stroke="#6366F1" strokeWidth="5" strokeLinecap="round" />
   </svg>
 );
+export const Camera = (p: P) => (
+  <Svg {...p}><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" /><circle cx="12" cy="13" r="3.5" /></Svg>
+);

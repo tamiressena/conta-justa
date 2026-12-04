@@ -334,6 +334,19 @@ input { font: inherit; color: inherit; }
   display: grid; place-items: center; overflow: hidden;
   cursor: pointer;
 }
+.splash-tap {
+  position: absolute; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: center; gap: 14px;
+  color: #fff; font-size: 16px; font-weight: 600; letter-spacing: 0.01em;
+  animation: cj-tap-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.splash-tap-ring {
+  width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.16); box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35);
+  animation: cj-tap-pulse 1.8s ease-out 0.5s infinite;
+}
+@keyframes cj-tap-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes cj-tap-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35); } 70%, 100% { box-shadow: 0 0 0 18px rgba(255, 255, 255, 0); } }
 .splash-zoom { position: relative; width: var(--logo); height: var(--logo); display: grid; place-items: center; will-change: transform; }
 /* A cor roxa é a "sombra" de um círculo transparente: quando o círculo cresce, abre uma janela para o app. */
 .splash-hole {
