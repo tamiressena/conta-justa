@@ -58,7 +58,7 @@ export function Splash({ onExit, onDone, onTap }: { onExit: () => void; onDone: 
           <path className="cj-plate" d={LOGO_PLATE} />
         </svg>
       </div>
-      {ready && <div className="splash-name" aria-hidden="true">Conta Justa</div>}
+      <div className="splash-name" aria-hidden="true">Conta Justa</div>
       {ready && !leaving && (
         <div className="splash-tap" aria-hidden="true">
           <span className="splash-tap-ring"><Camera size={26} color="#fff" /></span>
