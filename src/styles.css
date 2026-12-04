@@ -360,27 +360,25 @@ input { font: inherit; color: inherit; }
 /* Fundo da splash: degradê discreto com os roxos da marca. No fim, uma janela circular se abre
    no centro do símbolo (máscara com raio --hr) e revela o app por baixo. */
 @property --hr { syntax: '<length>'; inherits: false; initial-value: 0px; }
-@property --ax { syntax: '<percentage>'; inherits: false; initial-value: 88%; }
-@property --ay { syntax: '<percentage>'; inherits: false; initial-value: -4%; }
-@property --bx { syntax: '<percentage>'; inherits: false; initial-value: -6%; }
-@property --by { syntax: '<percentage>'; inherits: false; initial-value: 104%; }
 .splash-bg {
-  position: absolute; inset: 0;
-  background:
-    radial-gradient(110% 60% at var(--ax) var(--ay), rgba(124, 128, 255, 0.85), rgba(99, 102, 241, 0) 64%),
-    radial-gradient(95% 55% at var(--bx) var(--by), rgba(139, 92, 246, 0.6), rgba(139, 92, 246, 0) 66%),
-    linear-gradient(168deg, #4F46E5 0%, #3F37D9 45%, #2C24A6 100%);
+  position: absolute; inset: 0; overflow: hidden; background: #3F37D9;
   -webkit-mask: radial-gradient(circle at 50% calc(50% + var(--lift)), transparent var(--hr), #000 calc(var(--hr) + 1px));
           mask: radial-gradient(circle at 50% calc(50% + var(--lift)), transparent var(--hr), #000 calc(var(--hr) + 1px));
-  /* Os dois pontos de luz derivam devagar, num ciclo contínuo (ida e volta), sem emenda visível. */
-  animation: cj-drift 14s ease-in-out infinite alternate;
 }
-.splash.exit .splash-bg { animation: cj-drift 14s ease-in-out infinite alternate, cj-open 0.85s both; }
-@keyframes cj-drift {
-  0% { --ax: 88%; --ay: -4%; --bx: -6%; --by: 104%; }
-  50% { --ax: 62%; --ay: 6%; --bx: 18%; --by: 96%; }
-  100% { --ax: 96%; --ay: 18%; --bx: -12%; --by: 84%; }
-}
+/* Mesh gradient: manchas grandes e desfocadas com as cores da paleta, cada uma num ciclo próprio.
+   Só transform anima (leve para o celular); ida e volta, sem emenda. */
+.mesh { position: absolute; border-radius: 50%; filter: blur(60px); opacity: 0.9; will-change: transform; }
+.m1 { width: 120vw; height: 120vw; left: -40vw; top: -30vw; background: #6366F1; animation: cj-m1 16s ease-in-out infinite alternate; }
+.m2 { width: 110vw; height: 110vw; right: -45vw; top: 18%; background: #8B5CF6; opacity: 0.75; animation: cj-m2 19s ease-in-out infinite alternate; }
+.m3 { width: 130vw; height: 130vw; left: -35vw; bottom: -55vw; background: #4F46E5; animation: cj-m3 22s ease-in-out infinite alternate; }
+.m4 { width: 90vw; height: 90vw; right: -30vw; bottom: -20vw; background: #2C24A6; animation: cj-m4 18s ease-in-out infinite alternate; }
+.m5 { width: 70vw; height: 70vw; left: 15vw; top: 30%; background: #5B50E8; opacity: 0.8; animation: cj-m5 14s ease-in-out infinite alternate; }
+@keyframes cj-m1 { from { transform: translate(0, 0) scale(1); } to { transform: translate(28vw, 16vh) scale(1.15); } }
+@keyframes cj-m2 { from { transform: translate(0, 0) scale(1); } to { transform: translate(-30vw, -14vh) scale(0.9); } }
+@keyframes cj-m3 { from { transform: translate(0, 0) scale(1); } to { transform: translate(22vw, -12vh) scale(1.1); } }
+@keyframes cj-m4 { from { transform: translate(0, 0) scale(1); } to { transform: translate(-24vw, -18vh) scale(1.2); } }
+@keyframes cj-m5 { from { transform: translate(0, 0) scale(1); } to { transform: translate(-14vw, 12vh) scale(1.25); } }
+.splash.exit .splash-bg { animation: cj-open 0.85s both; }
 @keyframes cj-open {
   0% { --hr: 0px; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
   35% { --hr: calc(var(--hole) / 2); animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); }
@@ -417,6 +415,6 @@ input { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .splash *, .device.revealing > .screen { animation: none !important; }
   .splash { background: #3F37D9; }
-  .splash-bg { animation: none !important; }
+  .splash-bg, .mesh { animation: none !important; }
   .splash.exit { animation: cj-fade 0.3s ease-out both; }
 }
