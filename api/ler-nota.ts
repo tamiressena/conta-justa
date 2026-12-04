@@ -30,9 +30,11 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     const out = await askGemini(key, { base64: image, mime }, AbortSignal.timeout(55_000));
-    if (!out.ok) return json(out.status, { error: out.error });
+    if (!out.ok) return json(out.status, { error: out.error, detalhe: out.detalhe });
     return json(200, { raw: out.raw });
-  } catch {
+  } catch (e) {
+    console.error('Falha ao chamar a Gemini', e);
+    if ((e as Error)?.name !== 'TimeoutError') return json(502, { error: 'servico', detalhe: String((e as Error)?.message ?? e).slice(0, 200) });
     return json(504, { error: 'tempo' });
   }
 }
@@ -95,7 +97,7 @@ const SCHEMA = {
 
 type GeminiOutcome =
   | { ok: true; raw: unknown }
-  | { ok: false; error: 'chave' | 'limite' | 'servico' | 'resposta'; status: number };
+  | { ok: false; error: 'chave' | 'limite' | 'servico' | 'resposta'; status: number; detalhe?: string };
 
 async function askGemini(key: string, image: { base64: string; mime: string }, signal?: AbortSignal): Promise<GeminiOutcome> {
   let res: Response | null = null;
@@ -130,10 +132,11 @@ async function askGemini(key: string, image: { base64: string; mime: string }, s
       const j = await res!.json();
       msg = `${j?.error?.status ?? ''} ${j?.error?.message ?? ''}`;
     } catch { /* corpo vazio */ }
+    console.error('Gemini recusou o pedido', res!.status, msg); // aparece nos logs da Vercel
     if (res!.status === 429 || /RESOURCE_EXHAUSTED/.test(msg)) return { ok: false, error: 'limite', status: 429 };
     if (res!.status === 401 || res!.status === 403 || /API_KEY|API key/i.test(msg)) return { ok: false, error: 'chave', status: 500 };
     if (res!.status >= 500) return { ok: false, error: 'servico', status: 502 };
-    return { ok: false, error: 'resposta', status: 422 };
+    return { ok: false, error: 'resposta', status: 422, detalhe: `Gemini ${res!.status}: ${msg.trim()}`.slice(0, 240) };
   }
   const body = await res!.json();
   const cand = body?.candidates?.[0];
@@ -141,6 +144,8 @@ async function askGemini(key: string, image: { base64: string; mime: string }, s
   try {
     return { ok: true, raw: JSON.parse(text) };
   } catch {
-    return { ok: false, error: 'resposta', status: 422 };
+    const why = cand?.finishReason ?? body?.promptFeedback?.blockReason ?? 'sem texto';
+    console.error('Resposta da Gemini sem JSON', why, text.slice(0, 200));
+    return { ok: false, error: 'resposta', status: 422, detalhe: `Gemini sem resposta válida (${why})` };
   }
 }

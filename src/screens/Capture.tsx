@@ -68,9 +68,7 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
       return;
     }
     setCam('starting');
-    navigator.mediaDevices
-      // Pede a maior resolução que a câmera tiver (até 4K); o navegador escolhe a mais próxima.
-      .getUserMedia({ video: { facingMode: { ideal: facing }, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false })
+    openCamera(facing)
       .then((st) => {
         if (!active) return st.getTracks().forEach((t) => t.stop());
         s = st;
@@ -131,7 +129,13 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
   };
 
   return (
-    <div className="screen dark capture">
+    <div
+      className="screen dark capture"
+      onClick={(e) => {
+        // Toque em qualquer parte da imagem (fora dos botões) para focar ali.
+        if (stream && videoRef.current && !(e.target as HTMLElement).closest('button')) focusAt(stream.getVideoTracks()[0], videoRef.current, e.clientX, e.clientY);
+      }}
+    >
       {stream ? <video ref={videoRef} className="cam-feed" autoPlay playsInline muted aria-label="Imagem da câmera" /> : <Ambient />}
       {flash && <div className="cam-flash" />}
       <div className="cam-scrim bottom" />
@@ -187,6 +191,55 @@ export function Capture({ onPhoto }: { onPhoto: (dataUrl: string) => void }) {
 }
 
 /* ------------------------------ câmera: foco e foto em alta ------------------------------ */
+
+const HIGH = { width: { ideal: 3840 }, height: { ideal: 2160 } };
+
+/**
+ * Abre a câmera. Em celulares com várias câmeras traseiras (ex.: Galaxy S24), o Chrome às vezes escolhe
+ * a grande-angular, que não foca de perto e deixa a nota borrada. Aqui escolhemos a câmera principal.
+ */
+async function openCamera(facing: 'environment' | 'user'): Promise<MediaStream> {
+  const st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, ...HIGH }, audio: false });
+  if (facing !== 'environment') return st;
+  try {
+    const current = st.getVideoTracks()[0];
+    const main = await mainBackCamera();
+    if (!main || main === current.getSettings().deviceId) return st;
+    current.stop();
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: main }, ...HIGH }, audio: false });
+    } catch {
+      return await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: facing }, ...HIGH }, audio: false });
+    }
+  } catch {
+    return st;
+  }
+}
+
+/** Câmera traseira principal: no Android é a de menor número ("camera2 0, facing back"). */
+async function mainBackCamera(): Promise<string | null> {
+  const cams = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+  const back = cams
+    .map((d) => ({ id: d.deviceId, m: /camera2 (\d+), facing back/i.exec(d.label) }))
+    .filter((c): c is { id: string; m: RegExpExecArray } => !!c.m)
+    .sort((a, b) => Number(a.m[1]) - Number(b.m[1]));
+  return back[0]?.id ?? null;
+}
+
+/** Toque na imagem para focar naquele ponto (Chrome no Android). */
+function focusAt(track: MediaStreamTrack | undefined, video: HTMLVideoElement, x: number, y: number) {
+  if (!track) return;
+  const r = video.getBoundingClientRect();
+  const point = { x: (x - r.left) / r.width, y: (y - r.top) / r.height };
+  try {
+    const caps = (track.getCapabilities?.() ?? {}) as { focusMode?: string[] };
+    if (!caps.focusMode?.includes('single-shot')) return;
+    track
+      .applyConstraints({ advanced: [{ pointsOfInterest: [point], focusMode: 'single-shot' } as MediaTrackConstraintSet] })
+      .then(() => setTimeout(() => keepFocused(track), 1500))
+      .catch(() => {});
+  } catch { /* câmera sem esse controle */ }
+}
 
 /** Liga o foco automático contínuo quando a câmera oferece (a maioria dos Android). */
 function keepFocused(track?: MediaStreamTrack) {

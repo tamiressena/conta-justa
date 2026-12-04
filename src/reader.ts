@@ -138,15 +138,16 @@ export async function readReceipt(
     });
     clearTimeout(stageTimer);
     onStage('processando');
-    let body: { raw?: RawResult; error?: string } = {};
+    let body: { raw?: RawResult; error?: string; detalhe?: string } = {};
     try {
       body = await res.json();
     } catch { /* resposta sem JSON: o app não está rodando no servidor */ }
     if (!res.ok || !body.raw) {
       const known = body.error ? MESSAGES[body.error] : undefined;
-      if (known) throw new ReadError(known[0], known[1]);
+      const extra = body.detalhe ? ` (Detalhe: ${body.detalhe})` : '';
+      if (known) throw new ReadError(known[0], known[1] + extra);
       if (res.status === 404 || !body.error) throw new ReadError('config', notOnServer());
-      throw new ReadError('resposta', 'A Gemini não conseguiu processar esta imagem.');
+      throw new ReadError('resposta', 'A Gemini não conseguiu processar esta imagem.' + extra);
     }
     return toResult(body.raw);
   } catch (e) {
