@@ -357,11 +357,34 @@ input { font: inherit; color: inherit; }
 @keyframes cj-tap-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes cj-tap-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35); } 70%, 100% { box-shadow: 0 0 0 18px rgba(255, 255, 255, 0); } }
 .splash-zoom { position: relative; top: var(--lift); width: var(--logo); height: var(--logo); display: grid; place-items: center; will-change: transform; }
-/* A cor roxa é a "sombra" de um círculo transparente: quando o círculo cresce, abre uma janela para o app. */
-.splash-hole {
-  position: absolute; left: 50%; top: 50%;
-  width: 0; height: 0; transform: translate(-50%, -50%);
-  border-radius: 50%; box-shadow: 0 0 0 300vmax #3F37D9;
+/* Fundo da splash: degradê discreto com os roxos da marca. No fim, uma janela circular se abre
+   no centro do símbolo (máscara com raio --hr) e revela o app por baixo. */
+@property --hr { syntax: '<length>'; inherits: false; initial-value: 0px; }
+@property --ax { syntax: '<percentage>'; inherits: false; initial-value: 88%; }
+@property --ay { syntax: '<percentage>'; inherits: false; initial-value: -4%; }
+@property --bx { syntax: '<percentage>'; inherits: false; initial-value: -6%; }
+@property --by { syntax: '<percentage>'; inherits: false; initial-value: 104%; }
+.splash-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(110% 60% at var(--ax) var(--ay), rgba(99, 102, 241, 0.55), rgba(99, 102, 241, 0) 62%),
+    radial-gradient(95% 55% at var(--bx) var(--by), rgba(139, 92, 246, 0.28), rgba(139, 92, 246, 0) 64%),
+    linear-gradient(168deg, #4A42E0 0%, #3F37D9 48%, #3830C9 100%);
+  -webkit-mask: radial-gradient(circle at 50% calc(50% + var(--lift)), transparent var(--hr), #000 calc(var(--hr) + 1px));
+          mask: radial-gradient(circle at 50% calc(50% + var(--lift)), transparent var(--hr), #000 calc(var(--hr) + 1px));
+  /* Os dois pontos de luz derivam devagar, num ciclo contínuo (ida e volta), sem emenda visível. */
+  animation: cj-drift 14s ease-in-out infinite alternate;
+}
+.splash.exit .splash-bg { animation: cj-drift 14s ease-in-out infinite alternate, cj-open 0.85s both; }
+@keyframes cj-drift {
+  0% { --ax: 88%; --ay: -4%; --bx: -6%; --by: 104%; }
+  50% { --ax: 62%; --ay: 6%; --bx: 18%; --by: 96%; }
+  100% { --ax: 96%; --ay: 18%; --bx: -12%; --by: 84%; }
+}
+@keyframes cj-open {
+  0% { --hr: 0px; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+  35% { --hr: calc(var(--hole) / 2); animation-timing-function: cubic-bezier(0.7, 0, 0.84, 0); }
+  100% { --hr: 160vmax; }
 }
 .splash-glow {
   position: absolute; left: 50%; top: 50%; width: 420%; height: 420%; transform: translate(-50%, -50%);
@@ -380,7 +403,6 @@ input { font: inherit; color: inherit; }
 
 /* Saída: o prato some, a janela se abre e a roda avança girando até sair da tela. */
 .splash.exit .cj-plate { animation: cj-shrink 0.22s cubic-bezier(0.55, 0, 1, 0.45) both; }
-.splash.exit .splash-hole { animation: cj-iris 0.3s cubic-bezier(0.3, 0, 0.2, 1) both; }
 .splash.exit .splash-glow { animation: cj-fade 0.25s ease-out both; }
 .splash.exit .splash-zoom { animation: cj-zoom 0.65s cubic-bezier(0.7, 0, 0.84, 0) 0.2s both; }
 .device.revealing > .screen { animation: cj-home 0.75s cubic-bezier(0.22, 1, 0.36, 1) 0.3s both; }
@@ -388,7 +410,6 @@ input { font: inherit; color: inherit; }
 @keyframes cj-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes cj-spin { from { transform: rotate(-140deg); opacity: 0; } 35% { opacity: 1; } to { transform: rotate(0); opacity: 1; } }
 @keyframes cj-shrink { to { transform: scale(0); opacity: 0; } }
-@keyframes cj-iris { from { width: 0; height: 0; } to { width: var(--hole); height: var(--hole); } }
 @keyframes cj-fade { to { opacity: 0; } }
 @keyframes cj-zoom { from { transform: scale(1) rotate(0); } to { transform: scale(36) rotate(40deg); } }
 @keyframes cj-home { from { transform: scale(1.08); } to { transform: scale(1); } }
@@ -396,6 +417,6 @@ input { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   .splash *, .device.revealing > .screen { animation: none !important; }
   .splash { background: #3F37D9; }
-  .splash-hole { display: none; }
+  .splash-bg { animation: none !important; }
   .splash.exit { animation: cj-fade 0.3s ease-out both; }
 }

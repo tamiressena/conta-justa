@@ -49,8 +49,8 @@ export function Splash({ onExit, onDone, onTap }: { onExit: () => void; onDone: 
       role="button"
       aria-label="Conta Justa. Toque para fotografar a nota"
     >
+      <div className="splash-bg" />
       <div className="splash-zoom">
-        <div className="splash-hole" />
         <div className="splash-glow" />
         <svg ref={svg} className="splash-logo" viewBox={LOGO_VIEWBOX} width={LOGO_PX} height={LOGO_PX} aria-hidden="true">
           {LOGO_SEGMENTS.map((d, i) => <path key={`s${i}`} className={`cj-seg cj-s${i}`} d={d} />)}
