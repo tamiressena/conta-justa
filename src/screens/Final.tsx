@@ -1,7 +1,7 @@
 // Tela 7 — Resumo final (Figma "04 Concluído")
-import { AlertFilled, Check, Clipboard, Plus, Share, Users } from '../icons';
+import { AlertFilled, Check, Plus, Share } from '../icons';
 import { assignedTotal, countProducts, money, noteTotal, participants, remainingProducts, remainingTotal, Session } from '../logic';
-import { DotCheck, Nav, Ring } from '../ui';
+import { Nav } from '../ui';
 
 export function Final({ s, onNew, onShare, onBack }: { s: Session; onNew: () => void; onShare: () => void; onBack: () => void }) {
   const total = noteTotal(s);
@@ -11,65 +11,62 @@ export function Final({ s, onNew, onShare, onBack }: { s: Session; onNew: () => 
   const productsDone = products - remainingProducts(s);
   const done = pending === 0;
   const n = participants(s);
-  const pctValue = total ? assigned / total : 0;
-  const pctItems = products ? productsDone / products : 0;
+
+  // Uma linha por cálculo: quem escolheu itens aparece sozinho; uma divisão igual agrupa as pessoas.
+  let next = 1;
+  const rows = s.people.map((p) => {
+    const first = next;
+    next += p.people;
+    const units = p.picks.reduce((k, x) => k + x.qty, 0);
+    const fee = p.feePct ? ` · taxa ${p.feePct}%` : '';
+    return p.mode === 'igual'
+      ? { key: p.id, label: p.people === 2 ? `Pessoas ${first} e ${first + 1}` : `Pessoas ${first} a ${next - 1}`, detail: `Divisão igual${fee}`, value: `${money(p.total)} cada` }
+      : { key: p.id, label: `Pessoa ${first}`, detail: `${units} ${units === 1 ? 'item' : 'itens'}${fee}`, value: money(p.total) };
+  });
 
   return (
     <div className="screen white">
       <div className="screen-top" />
       <Nav title="Resumo" onBack={onBack} />
-      <div className="scroll" style={{ paddingTop: 8 }}>
+      <div className="scroll" style={{ paddingTop: 4 }}>
         <div className="confirm">
           <div className={`seal ${done ? '' : 'amber'}`}>
-            {done ? <Check size={36} color="#22a045" stroke={2.4} /> : <AlertFilled size={34} />}
+            {done ? <Check size={32} color="var(--icon-success)" stroke={2.4} /> : <AlertFilled size={34} />}
           </div>
-          <h1 className={`h1 ${done ? 'ok' : ''}`}>{done ? 'Conta concluída' : 'Conta encerrada'}</h1>
+          <h1 className="h1">{done ? 'Conta concluída' : 'Conta encerrada'}</h1>
           <p className="sub">{done ? 'Todos os itens da nota foram atribuídos.' : `Ainda faltam ${money(pending)} para fechar a nota.`}</p>
         </div>
         <div className="stack">
-          <div className="card rows" style={{ padding: '4px 16px' }}>
-            <div className="row" style={{ padding: '12px 0' }}>
-              <DotCheck />
-              <span className="label">Valor total da nota</span>
-              <span className="value" style={{ fontSize: 16 }}>{money(total)}</span>
-            </div>
-            <div className="row" style={{ padding: '12px 0' }}>
-              <DotCheck tone="indigo" />
-              <span className="label">Valor total distribuído</span>
-              <span className="value" style={{ fontSize: 16 }}>{money(assigned)}</span>
-            </div>
+          <div className="card rows">
+            <div className="row"><span className="label">Total da nota</span><span className="value">{money(total)}</span></div>
+            <div className="row"><span className="label">Distribuído</span><span className="value">{money(assigned)}</span></div>
             {!done && (
-              <div className="row" style={{ padding: '12px 0' }}>
-                <span className="dot-check amber"><span style={{ color: '#fff', fontWeight: 700, fontSize: 14 }}>!</span></span>
-                <span className="label">Valor pendente</span>
-                <span className="value" style={{ fontSize: 16, color: 'var(--amber)' }}>{money(pending)}</span>
-              </div>
+              <div className="row"><span className="label">Falta atribuir</span><span className="value" style={{ color: 'var(--warning-500)' }}>{money(pending)}</span></div>
             )}
+            <div className="row"><span className="label">Itens atribuídos</span><span className="value">{productsDone} de {products}</span></div>
           </div>
-          <div className="card card-pad">
-            <div className="row" style={{ padding: 0, border: 0 }}>
-              <Users size={22} color="#22a045" />
-              <span className="label">Quantidade de participantes</span>
-              <span className="value" style={{ fontSize: 16 }}>{n}</span>
-            </div>
-            <div className="row" style={{ padding: 0, border: 0 }}>
-              <Clipboard size={22} color="#4f46e5" />
-              <span className="label">Quantidade de itens</span>
-              <span className="value" style={{ fontSize: 16 }}>{s.items.length}</span>
-            </div>
-          </div>
-          <div className="card rings">
-            <Ring pct={pctValue} color="#22a045" caption={<>Valor<br />distribuído</>}>{Math.round(pctValue * 100)}%</Ring>
-            <Ring pct={pctItems} color="#4f46e5" caption={<>Itens<br />atribuídos</>}>{Math.round(pctItems * 100)}%</Ring>
-            <Ring pct={n > 0 ? 1 : 0} color="#22a045" caption="Participantes">
-              <span style={{ color: '#22a045', fontSize: 22 }}>{n}</span>
-            </Ring>
-          </div>
+
+          {s.people.length > 0 && (
+            <>
+              <div className="section-label">Quem paga quanto · {n} {n === 1 ? 'pessoa' : 'pessoas'}</div>
+              <div className="card rows">
+                {rows.map((r) => (
+                  <div className="row person-row" key={r.key}>
+                    <span className="who">
+                      <b>{r.label}</b>
+                      <span className="caption">{r.detail}</span>
+                    </span>
+                    <span className="value">{r.value}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
       <div className="actions">
-        <button className="btn btn-primary" onClick={onNew}><Plus size={22} /> Nova nota</button>
-        <button className="btn btn-outline" onClick={onShare}><Share size={22} /> Compartilhar resumo</button>
+        <button className="btn btn-primary" onClick={onNew}><Plus size={20} /> Nova nota</button>
+        <button className="btn btn-outline" onClick={onShare}><Share size={20} /> Compartilhar resumo</button>
       </div>
     </div>
   );
