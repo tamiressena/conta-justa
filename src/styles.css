@@ -128,7 +128,7 @@ input, select { font: inherit; color: inherit; }
 
 /* ---------- Tipografia ---------- */
 .h1 { font-family: var(--font-heading); font-weight: 600; font-size: var(--h3-size); line-height: var(--h3-lh); letter-spacing: -0.01em; color: var(--text-heading); text-wrap: balance; }
-.h-nav { font-family: var(--font-heading); font-weight: 600; font-size: var(--h6-size); line-height: var(--h6-lh); }
+.h-nav { font-family: var(--font-heading); font-weight: 600; font-size: var(--h5-size); line-height: var(--h5-lh); }
 .h-card, .sum-title { font-family: var(--font-heading); font-weight: 600; font-size: var(--h5-size); line-height: var(--h5-lh); color: var(--text-heading); }
 .sub { font-size: var(--p-md-size); line-height: var(--p-md-lh); color: var(--text-body); text-wrap: pretty; }
 .small { font-size: var(--caption-size); line-height: var(--caption-lh); color: var(--text-body); }
