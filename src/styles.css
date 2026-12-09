@@ -201,7 +201,9 @@ input, select { font: inherit; color: inherit; }
 .capture { background: var(--primary-950); }
 .cam-feed { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .cam-scrim { position: absolute; left: 0; right: 0; pointer-events: none; z-index: 0; }
-.cam-scrim.bottom { bottom: 0; height: 360px; background: linear-gradient(0deg, rgba(6, 5, 22, 0.85) 35%, transparent); }
+/* Véu verde sobre a câmera e base no mesmo verde-escuro da tela (sem tom roxo). */
+.cam-scrim.veil { inset: 0; background: rgba(5, 34, 25, 0.45); }
+.cam-scrim.bottom { bottom: 0; height: 380px; background: linear-gradient(0deg, var(--primary-950) 30%, rgba(3, 20, 15, 0)); }
 .cam-off { margin: auto 0; max-width: 270px; text-align: center; font-size: var(--p-sm-size); line-height: 20px; color: var(--primary-200); display: flex; flex-direction: column; gap: var(--space-300); align-items: center; }
 .cam-off-small { font-size: var(--caption-size); line-height: var(--caption-lh); color: var(--primary-200); }
 .cam-flash { position: absolute; inset: 0; background: var(--white); opacity: 0.7; z-index: 2; pointer-events: none; }
@@ -402,11 +404,16 @@ input, select { font: inherit; color: inherit; }
 @keyframes cj-tap-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes cj-tap-pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.35); } 70%, 100% { box-shadow: 0 0 0 18px rgba(255, 255, 255, 0); } }
 .splash-zoom { position: relative; top: var(--lift); width: var(--logo); height: var(--logo); display: grid; place-items: center; will-change: transform; }
-/* A cor roxa é a "sombra" de um círculo transparente: quando o círculo cresce, abre uma janela para o app. */
+/* Fundo em degradê verde com um furo redondo no centro do símbolo: quando o furo cresce, abre uma janela para o app.
+   O furo é uma máscara radial cujo raio (--r) é animado. O elemento tem 200vmax e o degradê usa só a faixa visível. */
+@property --r { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .splash-hole {
+  --r: 0px;
   position: absolute; left: 50%; top: 50%;
-  width: 0; height: 0; transform: translate(-50%, -50%);
-  border-radius: 50%; box-shadow: 0 0 0 300vmax var(--primary-500);
+  width: 200vmax; height: 200vmax; transform: translate(-50%, -50%);
+  background: linear-gradient(180deg, #158a63 calc(50% - 50vh - var(--lift)), var(--primary-500) 50%, #073a2a calc(50% + 50vh - var(--lift)));
+  -webkit-mask: radial-gradient(circle at center, transparent var(--r), #000 calc(var(--r) + 0.5px));
+  mask: radial-gradient(circle at center, transparent var(--r), #000 calc(var(--r) + 0.5px));
 }
 .splash-logo { position: relative; overflow: visible; fill: #fff; }
 .splash-logo path { transform-box: fill-box; }
@@ -427,14 +434,14 @@ input, select { font: inherit; color: inherit; }
 @keyframes cj-pop { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @keyframes cj-spin { from { transform: rotate(-140deg); opacity: 0; } 35% { opacity: 1; } to { transform: rotate(0); opacity: 1; } }
 @keyframes cj-shrink { to { transform: scale(0); opacity: 0; } }
-@keyframes cj-iris { from { width: 0; height: 0; } to { width: var(--hole); height: var(--hole); } }
+@keyframes cj-iris { from { --r: 0px; } to { --r: calc(var(--hole) / 2); } }
 @keyframes cj-fade { to { opacity: 0; } }
 @keyframes cj-zoom { from { transform: scale(1) rotate(0); } to { transform: scale(36) rotate(40deg); } }
 @keyframes cj-home { from { transform: scale(1.08); } to { transform: scale(1); } }
 
 @media (prefers-reduced-motion: reduce) {
   .splash *, .device.revealing > .screen { animation: none !important; }
-  .splash { background: var(--primary-500); }
+  .splash { background: linear-gradient(180deg, #158a63 0%, var(--primary-500) 48%, #073a2a 100%); }
   .splash-hole { display: none; }
   .splash.exit { animation: cj-fade 0.3s ease-out both; }
 }

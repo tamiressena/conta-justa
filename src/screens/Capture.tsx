@@ -118,6 +118,7 @@ export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => vo
       }}
     >
       {stream && <video ref={videoRef} className="cam-feed" autoPlay playsInline muted aria-label="Imagem da câmera" />}
+      {stream && <div className="cam-scrim veil" />}
       <div className="cam-scrim bottom" />
       <div className="screen-top" />
       <div className="capture-title">
