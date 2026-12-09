@@ -1,6 +1,6 @@
 // Tela 1 — Captura da nota (Figma "01 Captura")
 import React, { useEffect, useRef, useState } from 'react';
-import { AlertFilled, Check, ImageIcon, Refresh, X } from '../icons';
+import { ImageIcon, Refresh } from '../icons';
 import { BrandMark } from '../BrandMark';
 
 const LINES: Array<[number, number]> = [
@@ -8,20 +8,10 @@ const LINES: Array<[number, number]> = [
   [130, 36], [80, 28], [120, 40], [90, 30], [150, 34], [110, 30], [130, 36], [80, 28], [130, 36], [80, 28],
 ];
 
-export function Ambient() {
+/** Desenho simples de uma nota, usado na leitura quando não há foto. */
+export function ReceiptPreview() {
   return (
-    <>
-      <div className="ambient" style={{ left: -60, top: 120, width: 220, height: 220, background: '#b0703f' }} />
-      <div className="ambient" style={{ left: 250, top: 60, width: 180, height: 180, background: '#9a8f98' }} />
-      <div className="ambient" style={{ left: 200, top: 520, width: 260, height: 260, background: '#5b50e8' }} />
-      <div className="ambient" style={{ left: -80, top: 600, width: 200, height: 200, background: '#3a3040' }} />
-    </>
-  );
-}
-
-export function ReceiptPreview({ hints = true, style }: { hints?: boolean; style?: React.CSSProperties }) {
-  return (
-    <div className="receipt-preview" aria-hidden="true" style={style}>
+    <div className="receipt-preview" aria-hidden="true">
       <div className="dash" />
       <div className="rlines">
         {LINES.map(([a, b], i) => (
@@ -31,19 +21,6 @@ export function ReceiptPreview({ hints = true, style }: { hints?: boolean; style
           </div>
         ))}
       </div>
-      {hints && <div className="dash" />}
-      {hints && <div className="hints">
-        {[
-          { label: 'Alinhado', icon: <Check size={13} color="#22a045" stroke={3} />, rot: 0 },
-          { label: 'Inclinado', icon: <AlertFilled size={13} />, rot: 0 },
-          { label: 'Muito perto', icon: <X size={13} color="#d92d20" stroke={3} />, rot: 0 },
-        ].map((h) => (
-          <div className="hint" key={h.label}>
-            <div className="thumb"><i style={{ width: 44 }} /><i style={{ width: 34 }} /><i style={{ width: 40 }} /></div>
-            <div className="lbl">{h.icon}{h.label}</div>
-          </div>
-        ))}
-      </div>}
     </div>
   );
 }
@@ -140,13 +117,13 @@ export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => vo
         if (stream && videoRef.current && !(e.target as HTMLElement).closest('button')) focusAt(stream.getVideoTracks()[0], videoRef.current, e.clientX, e.clientY);
       }}
     >
-      {stream ? <video ref={videoRef} className="cam-feed" autoPlay playsInline muted aria-label="Imagem da câmera" /> : <Ambient />}
+      {stream && <video ref={videoRef} className="cam-feed" autoPlay playsInline muted aria-label="Imagem da câmera" />}
       <div className="cam-scrim bottom" />
       <div className="screen-top" />
       <div className="capture-title">
         <div className="brand-chip">
-          <BrandMark size={26} />
-          <span className="h-nav">Conta Justa</span>
+          <BrandMark size={24} mono="#fff" />
+          <span className="wordmark">Conta Justa</span>
         </div>
       </div>
       <div className="capture-body">
@@ -156,7 +133,7 @@ export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => vo
             {cam === 'blocked' && (
               <>
                 <p>Permita o acesso à câmera para fotografar a nota direto no app.</p>
-                <button className="btn btn-ghost" style={{ height: 44, fontSize: 15 }} onClick={() => setAttempt((n) => n + 1)}>Permitir câmera</button>
+                <button className="btn btn-ghost" style={{ height: 44 }} onClick={() => setAttempt((n) => n + 1)}>Permitir câmera</button>
                 <p className="cam-off-small">Se o aviso não aparecer, libere a câmera nas configurações do navegador para este site.</p>
               </>
             )}

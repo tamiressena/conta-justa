@@ -61,13 +61,12 @@ export function Review(props: {
       <div className="screen-top" />
       <Nav title="Revisar leitura" onBack={props.onBack} />
       <div className="scroll">
-        <div className="items-head" style={{ paddingTop: 12 }}>
+        <div className="items-head">
           <h1 className="h1">Confira os itens</h1>
-          <p className="sub">Corrija o que a leitura errou antes de dividir.</p>
-          <div className="chips" style={{ marginTop: 4 }}>
-            <span className="chip"><b>{items.length}</b> itens identificados</span>
-            <span className="chip"><b>{corrections}</b> {corrections === 1 ? 'correção' : 'correções'}</span>
-          </div>
+          <p className="sub">Toque num item para corrigir o que a leitura errou.</p>
+          <p className="caption">
+            {items.length} {items.length === 1 ? 'item' : 'itens'} · {corrections === 0 ? 'nenhuma correção' : `${corrections} ${corrections === 1 ? 'correção' : 'correções'}`}
+          </p>
         </div>
         <div className="stack">
           {props.simulated && (
@@ -75,22 +74,25 @@ export function Review(props: {
               <b>Nota de exemplo.</b> Estes itens são de demonstração. Para ler uma nota de verdade, ative a leitura inteligente na tela da câmera.
             </DemoBanner>
           )}
-          {items.map((i) => (
-            <button key={i.id} className="card review-item" onClick={() => openEdit(i)} aria-label={`Editar ${i.name}`}>
-              <div className="info">
-                <span className="name">{i.name}</span>
-                <span className="small">{qtyLine(i)}</span>
-                {i.discount > 0 && <span className="small" style={{ color: 'var(--green-dark)' }}>Desconto −{money(i.discount)}</span>}
-              </div>
-              <span className="price">{money(i.total)}</span>
-              <Pencil size={16} style={{ color: '#8a8ea0' }} />
+          <div className="list">
+            {items.map((i) => (
+              <button key={i.id} className="review-item" onClick={() => openEdit(i)} aria-label={`Editar ${i.name}`}>
+                <div className="info">
+                  <span className="name">{i.name}</span>
+                  <span className="small">{qtyLine(i)}</span>
+                  {i.discount > 0 && <span className="small discount">Desconto −{money(i.discount)}</span>}
+                </div>
+                <span className="price">{money(i.total)}</span>
+                <Pencil size={16} style={{ color: 'var(--icon-placeholder)' }} />
+              </button>
+            ))}
+            {items.length === 0 && <p className="empty">Nenhum item ainda. Adicione os itens da nota.</p>}
+            <button className="add-btn" onClick={() => setDraft({ name: '', qty: '1', unit: 'UN', unitPrice: '', discount: '' })}>
+              <Plus size={20} /> Adicionar item
             </button>
-          ))}
-          {items.length === 0 && <p className="empty">Nenhum item ainda. Adicione os itens da nota abaixo.</p>}
-          <button className="add-btn" onClick={() => setDraft({ name: '', qty: '1', unit: 'UN', unitPrice: '', discount: '' })}>
-            <Plus size={20} /> Adicionar item
-          </button>
-          <div className="card card-pad" style={{ marginTop: 8 }}>
+          </div>
+          <div className="section-label">Totais da nota</div>
+          <div className="card card-pad">
             <div className="kv"><span>Soma dos itens ({countProducts(items)} produtos)</span><span>{money(sumItems(items))}</span></div>
             <div className="kv">
               <span>Desconto geral da nota</span>
@@ -98,7 +100,7 @@ export function Review(props: {
                 {noteDiscount ? `−${money(noteDiscount)}` : 'Nenhum'} <Pencil size={14} />
               </button>
             </div>
-            <div className="kv" style={{ color: 'var(--ink)' }}>
+            <div className="kv">
               <span>Total impresso na nota</span>
               <button className="link-val" onClick={() => setEditField({ field: 'printedTotal', text: printedTotal ? centsToInput(printedTotal) : '' })}>
                 {printedTotal ? money(printedTotal) : 'Não lido'} <Pencil size={14} />
@@ -141,9 +143,9 @@ export function Review(props: {
               <input inputMode="decimal" value={draft.discount} onChange={(e) => setDraft({ ...draft, discount: e.target.value })} placeholder="0,00" />
             </label>
           </div>
-          <div className="kv strong" style={{ color: 'var(--ink)' }}>
+          <div className="sum-total">
             <span>Total do item</span>
-            <span style={{ color: 'var(--ink)' }}>{valid ? money(gross - discount) : '—'}</span>
+            <span>{valid ? money(gross - discount) : '–'}</span>
           </div>
           <button className="btn btn-primary" disabled={!valid} onClick={save}>Salvar</button>
           {draft.id && <button className="btn btn-outline btn-danger" onClick={remove}><Trash size={20} /> Excluir item</button>}

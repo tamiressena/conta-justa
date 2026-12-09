@@ -1,5 +1,5 @@
 // Tela 4 — Resumo da nota processada (não desenhada no Figma; segue o visual da tela "Resultado")
-import { AlertFilled, Check, Clipboard } from '../icons';
+import { AlertFilled, Check } from '../icons';
 import { assignedTotal, countProducts, money, noteTotal, participants, remainingTotal, Session } from '../logic';
 import { Nav } from '../ui';
 
@@ -8,13 +8,13 @@ export function NoteSummary({ s, onStart, onBack }: { s: Session; onStart: () =>
   const diff = s.printedTotal - total;
   const started = s.people.length > 0;
   return (
-    <div className="screen soft">
+    <div className="screen">
       <div className="screen-top" />
       <Nav title="Resumo da nota" onBack={onBack} />
-      <div className="scroll" style={{ paddingTop: 8 }}>
+      <div className="scroll" style={{ paddingTop: 4 }}>
         <div className="stack">
           <div className="hero">
-            <div className="lbl"><span className="ico"><Clipboard size={16} color="#fff" /></span>Total da nota</div>
+            <div className="lbl">Total da nota</div>
             <div className="big">{money(total)}</div>
             <div className="mode"><span>{s.items.length} itens · {countProducts(s.items)} produtos</span></div>
           </div>
@@ -25,10 +25,10 @@ export function NoteSummary({ s, onStart, onBack }: { s: Session; onStart: () =>
               <span>Não foi possível ler o total impresso na nota. Confira a soma dos itens ({money(total)}) com a nota em mãos.</span>
             </div>
           ) : diff === 0 ? (
-            <div className="alert ok"><Check size={18} color="#22a045" stroke={2.6} />Soma dos itens confere com o valor total da nota.</div>
+            <div className="alert ok"><Check size={18} color="var(--icon-success)" stroke={2.6} /><span>A soma dos itens bate com o total impresso.</span></div>
           ) : diff === s.printedService ? (
             <div className="alert ok">
-              <Check size={18} color="#22a045" stroke={2.6} />
+              <Check size={18} color="var(--icon-success)" stroke={2.6} />
               <span>Soma dos itens confere. O total impresso inclui {money(s.printedService)} de taxa de serviço, que aqui cada pessoa decide se paga.</span>
             </div>
           ) : (
@@ -50,9 +50,7 @@ export function NoteSummary({ s, onStart, onBack }: { s: Session; onStart: () =>
             <div className="kv"><span>Pessoas calculadas</span><span>{participants(s)}</span></div>
           </div>
 
-          <p className="note">
-            Os itens poderão ser distribuídos entre os participantes durante os próximos cálculos. Os itens já atribuídos não serão exibidos nos cálculos seguintes.
-          </p>
+          <p className="note">Cada pessoa escolhe o que consumiu. Itens já atribuídos saem da lista da próxima pessoa.</p>
         </div>
       </div>
       <div className="actions">

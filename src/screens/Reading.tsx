@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { AlertFilled, Check, ImageIcon, Pencil, Refresh, X } from '../icons';
 import { money } from '../logic';
 import type { FailKind } from '../reader';
-import { Ambient, ReceiptPreview } from './Capture';
+import { ReceiptPreview } from './Capture';
+import { BrandMark } from '../BrandMark';
 
 export type ReadPhase =
   | { kind: 'enviando' }
@@ -69,14 +70,16 @@ export function Reading(p: Props) {
 
   return (
     <div className="screen dark">
-      <Ambient />
       <div className="screen-top" />
       <div className="capture-title">
-        <span className="h-nav" style={{ color: '#fff' }}>Conta Justa</span>
+        <div className="brand-chip">
+          <BrandMark size={24} mono="#fff" />
+          <span className="wordmark">Conta Justa</span>
+        </div>
       </div>
       <div className="processing" role="status" aria-live="polite">
         <div className={`proc-photo ${phase.kind === 'ilegivel' ? 'blurred' : ''}`}>
-          {p.photo ? <img src={p.photo} alt="Foto da nota" /> : <ReceiptPreview hints={false} style={{ inset: 0, boxShadow: 'none' }} />}
+          {p.photo ? <img src={p.photo} alt="Foto da nota" /> : <ReceiptPreview />}
           {busy && <div className="scanline" />}
           {phase.kind === 'concluido' && <div className="proc-badge ok"><Check size={34} color="#fff" stroke={3} /></div>}
           {phase.kind === 'falha' && <div className="proc-badge fail"><X size={30} color="#fff" stroke={3} /></div>}
@@ -138,7 +141,7 @@ export function Reading(p: Props) {
         {phase.kind === 'ilegivel' && (
           <>
             <button className="btn btn-primary" onClick={p.onRetake}>Tirar outra foto</button>
-            <button className="btn btn-ghost" onClick={p.onManual}><Pencil size={16} color="#fff" /> Digitar os itens manualmente</button>
+            <button className="btn btn-ghost" onClick={p.onManual}><Pencil size={16} color="#fff" /> Digitar os itens</button>
           </>
         )}
       </div>
@@ -148,9 +151,9 @@ export function Reading(p: Props) {
 
 function Copy({ title, sub }: { title: string; sub: string }) {
   return (
-    <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <h1 className="h1" style={{ color: '#fff' }}>{title}</h1>
-      <p className="sub" style={{ color: 'rgba(255,255,255,0.82)' }}>{sub}</p>
+    <div className="read-copy">
+      <h1 className="h1">{title}</h1>
+      <p className="sub">{sub}</p>
     </div>
   );
 }

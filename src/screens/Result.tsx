@@ -1,8 +1,8 @@
 // Tela 6 — Resultado (Figma "03 Resultado")
 import { useState } from 'react';
-import { ChevronDown, User, Users } from '../icons';
-import { assignedTotal, money, noteTotal, Person, remainingTotal, Session } from '../logic';
-import { DotCheck, Nav } from '../ui';
+import { ChevronDown } from '../icons';
+import { assignedTotal, money, noteTotal, participants, Person, remainingTotal, Session } from '../logic';
+import { Nav } from '../ui';
 
 export function Result({ s, p, onNext, onEnd, onBack }: { s: Session; p: Person; onNext: () => void; onEnd: () => void; onBack: () => void }) {
   const [open, setOpen] = useState(false);
@@ -15,38 +15,28 @@ export function Result({ s, p, onNext, onEnd, onBack }: { s: Session; p: Person;
   const w = (v: number) => (total > 0 ? `${(v / total) * 100}%` : '0%');
 
   return (
-    <div className="screen soft">
+    <div className="screen">
       <div className="screen-top" />
       <Nav title="Resultado" onBack={onBack} />
-      <div className="scroll" style={{ paddingTop: 8 }}>
+      <div className="scroll" style={{ paddingTop: 4 }}>
         <div className="stack">
           <div className="hero">
-            <div className="lbl">
-              <span className="ico">{equal ? <Users size={16} color="#fff" /> : <User size={16} color="#fff" />}</span>
-              {equal ? 'Valor por pessoa' : 'Valor a pagar'}
-            </div>
+            <div className="lbl">{equal ? 'Cada pessoa paga' : `Pessoa ${participants(s)} paga`}</div>
             <div className="big">{money(p.total)}</div>
             <div className="mode">
-              <span>{equal ? 'Dividido igualmente' : 'Individual'}</span>
+              <span>{equal ? 'Dividido igualmente' : `${units} ${units === 1 ? 'item escolhido' : 'itens escolhidos'}`}</span>
               {equal && <span className="tag">{p.people} pessoas</span>}
             </div>
           </div>
 
           <div className="card rows">
             <div className="row">
-              <DotCheck />
               <span className="label">{equal ? 'Parte da conta' : 'Subtotal dos itens'}</span>
               <span className="value">{money(p.subtotal)}</span>
             </div>
             <div className="row">
-              <DotCheck />
               <span className="label">{p.feePct ? `Taxa de serviço (${p.feePct}%)` : 'Taxa de serviço'}</span>
               <span className="value">{p.feePct ? money(p.fee) : 'Sem taxa'}</span>
-            </div>
-            <div className="row">
-              <DotCheck />
-              <span className="label">{equal ? 'Número de pessoas' : 'Quantidade de itens selecionados'}</span>
-              <span className="value">{equal ? p.people : `${units} ${units === 1 ? 'item' : 'itens'}`}</span>
             </div>
             <button className="expander" aria-expanded={open} onClick={() => setOpen(!open)}>
               <span>Ver detalhamento</span>
@@ -81,14 +71,18 @@ export function Result({ s, p, onNext, onEnd, onBack }: { s: Session; p: Person;
           </div>
 
           <div className="card card-pad">
-            <div className="h-card">Resumo da nota</div>
-            <div className="kv"><span>Valor total da nota:</span><span>{money(total)}</span></div>
-            <div className="kv strong"><span>Já atribuído:</span><span>{money(assigned)}</span></div>
+            <div className="h-card">Andamento da nota</div>
+            <div className="kv"><span>Total da nota</span><span>{money(total)}</span></div>
             <div className="bar" role="img" aria-label={`${Math.round((assigned / (total || 1)) * 100)}% da nota atribuída`}>
               <i className="done" style={{ width: w(before) }} />
-              {p.assigned > 0 && <i className="now" style={{ width: w(p.assigned), marginLeft: before > 0 ? 5 : 0 }} />}
+              {p.assigned > 0 && <i className="now" style={{ width: w(p.assigned) }} />}
             </div>
-            <div className="kv"><span>Restante:</span><span>{money(rest)}</span></div>
+            <div className="legend">
+              {before > 0 && <span><i style={{ background: 'var(--primary-300)' }} />Antes</span>}
+              <span><i style={{ background: 'var(--primary-500)' }} />Esta conta</span>
+            </div>
+            <div className="kv"><span>Já atribuído</span><span>{money(assigned)}</span></div>
+            <div className="kv"><span>Falta atribuir</span><span>{money(rest)}</span></div>
           </div>
         </div>
       </div>

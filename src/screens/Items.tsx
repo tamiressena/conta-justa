@@ -45,9 +45,9 @@ export function Items(props: {
   return (
     <div className="screen white">
       <div className="screen-top" />
-      <div className="nav" style={{ padding: '4px 20px' }}>
+      <div className="nav">
         <button className="icon-btn" onClick={props.onBack} aria-label="Voltar">
-          <ArrowLeft size={26} />
+          <ArrowLeft size={24} />
         </button>
       </div>
       <div className="items-head">
@@ -75,7 +75,7 @@ export function Items(props: {
                       : `${fmtQty(i.qty)} ${i.unit.toLowerCase()} × ${money(i.unitPrice)}/${i.unit.toLowerCase()}`}
                   </span>
                   {(unitary || shares > 1) && <span className="small">Valor unitário: {money(i.unitPrice)}</span>}
-                  {i.discount > 0 && <span className="small" style={{ color: 'var(--green-dark)' }}>Com desconto de {money(i.discount)}</span>}
+                  {i.discount > 0 && <span className="small discount">Com desconto de {money(i.discount)}</span>}
                 </button>
                 <div className="right">
                   <span className="price">{money(pickValue(s, i, on ? q : 1))}</span>
@@ -125,7 +125,7 @@ export function Items(props: {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <button className="btn btn-primary" disabled={units === 0} onClick={props.onCalculate}>Calcular</button>
           <button className="btn btn-outline purple" disabled={rest === 0} onClick={() => setSplitOpen(true)}>
-            <Scale size={22} /> Dividir igualmente
+            <Scale size={20} /> Dividir igualmente
           </button>
         </div>
       </div>
@@ -145,14 +145,14 @@ export function Items(props: {
             </div>
           </div>
           <div className="sum-row">
-            <span className="l" style={{ color: 'var(--ink)' }}>
+            <span className="l" style={{ color: 'var(--text-heading)' }}>
               <Switch on={feeOn} onChange={props.setFeeOn} label="Adicionar taxa de serviço" />Taxa de serviço ({feePct}%)
             </span>
           </div>
           <div className="preview-box">
             <div className="kv"><span>Parte de cada um</span><span>{money(perHead)}</span></div>
             {feeOn && <div className="kv"><span>Taxa de serviço por pessoa</span><span>{money(feeFor(perHead, feePct))}</span></div>}
-            <div className="sum-total" style={{ fontSize: 18 }}><span>Cada pessoa paga</span><span>{money(perHead + (feeOn ? feeFor(perHead, feePct) : 0))}</span></div>
+            <div className="sum-total"><span>Cada pessoa paga</span><span>{money(perHead + (feeOn ? feeFor(perHead, feePct) : 0))}</span></div>
             {extra > 0 && <div className="small">Sobram {extra} centavo{extra > 1 ? 's' : ''}: {extra} pessoa{extra > 1 ? 's pagam' : ' paga'} R$ 0,01 a mais.</div>}
           </div>
           <button className="btn btn-primary" onClick={() => { setSplitOpen(false); props.onSplit(people); }}>Calcular valor</button>
