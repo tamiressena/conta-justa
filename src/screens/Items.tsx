@@ -150,9 +150,10 @@ export function Items(props: {
             </span>
           </div>
           <div className="preview-box">
-            <div className="kv"><span>Parte de cada um</span><span>{money(perHead)}</span></div>
-            {feeOn && <div className="kv"><span>Taxa de serviço por pessoa</span><span>{money(feeFor(perHead, feePct))}</span></div>}
-            <div className="sum-total"><span>Cada pessoa paga</span><span>{money(perHead + (feeOn ? feeFor(perHead, feePct) : 0))}</span></div>
+            <div className="line"><span>{money(rest)} ÷ {people} pessoas</span><span>{money(perHead)}</span></div>
+            {feeOn && <div className="line"><span>Taxa de serviço por pessoa</span><span>{money(feeFor(perHead, feePct))}</span></div>}
+            <div className="cut" />
+            <div className="pay small"><span>Cada pessoa paga</span><b>{money(perHead + (feeOn ? feeFor(perHead, feePct) : 0))}</b></div>
             {extra > 0 && <div className="small">Sobram {extra} centavo{extra > 1 ? 's' : ''}: {extra} pessoa{extra > 1 ? 's pagam' : ' paga'} R$ 0,01 a mais.</div>}
           </div>
           <button className="btn btn-primary" onClick={() => { setSplitOpen(false); props.onSplit(people); }}>Calcular valor</button>

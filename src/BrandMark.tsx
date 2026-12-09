@@ -1,7 +1,7 @@
 // Símbolo do Conta Justa nas cores da marca (versão colorida, para fundos claros).
 import { LOGO_HEADS, LOGO_PLATE, LOGO_SEGMENTS, LOGO_VIEWBOX } from './logoPaths';
 
-const TONES = ['#3F37D9', '#5B50E8', '#8B5CF6'];
+const TONES = ['#3F37D9', '#5B50E8', '#8B5CF6']; // cores do logo oficial (o app usa a versão mono)
 
 /** `mono`: uma cor só (ex.: branco sobre fundo escuro, como a versão mono-white do logo). */
 export function BrandMark({ size = 28, mono }: { size?: number; mono?: string }) {

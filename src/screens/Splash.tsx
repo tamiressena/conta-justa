@@ -51,7 +51,6 @@ export function Splash({ onExit, onDone, onTap }: { onExit: () => void; onDone: 
     >
       <div className="splash-zoom">
         <div className="splash-hole" />
-        <div className="splash-glow" />
         <svg ref={svg} className="splash-logo" viewBox={LOGO_VIEWBOX} width={LOGO_PX} height={LOGO_PX} aria-hidden="true">
           {LOGO_SEGMENTS.map((d, i) => <path key={`s${i}`} className={`cj-seg cj-s${i}`} d={d} />)}
           {LOGO_HEADS.map((d, i) => <path key={`h${i}`} className={`cj-head cj-h${i}`} d={d} />)}

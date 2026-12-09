@@ -1,6 +1,5 @@
-// Tela 6 — Resultado (Figma "03 Resultado")
+// Tela 6 — Resultado em formato de comanda (Claude Design, aprovado em 2026-12-09)
 import { useState } from 'react';
-import { ChevronDown } from '../icons';
 import { assignedTotal, money, noteTotal, participants, Person, remainingTotal, Session } from '../logic';
 import { Nav } from '../ui';
 
@@ -13,6 +12,14 @@ export function Result({ s, p, onNext, onEnd, onBack }: { s: Session; p: Person;
   const equal = p.mode === 'igual';
   const units = p.picks.reduce((n, x) => n + x.qty, 0);
   const w = (v: number) => (total > 0 ? `${(v / total) * 100}%` : '0%');
+  // Numeração das pessoas: uma divisão igual conta todas as pessoas dela.
+  const last = participants(s);
+  const first = last - p.people + 1;
+  const who = !equal ? `Pessoa ${last}` : p.people === 2 ? `Pessoas ${first} e ${last}` : `Pessoas ${first} a ${last}`;
+  // Com muitos itens, a comanda mostra os 5 primeiros para o total continuar à vista.
+  const LIMIT = 5;
+  const hidden = Math.max(0, p.picks.length - LIMIT);
+  const shown = open ? p.picks : p.picks.slice(0, LIMIT);
 
   return (
     <div className="screen">
@@ -20,53 +27,39 @@ export function Result({ s, p, onNext, onEnd, onBack }: { s: Session; p: Person;
       <Nav title="Resultado" onBack={onBack} />
       <div className="scroll" style={{ paddingTop: 4 }}>
         <div className="stack">
-          <div className="hero">
-            <div className="lbl">{equal ? 'Cada pessoa paga' : `Pessoa ${participants(s)} paga`}</div>
-            <div className="big">{money(p.total)}</div>
-            <div className="mode">
-              <span>{equal ? 'Dividido igualmente' : `${units} ${units === 1 ? 'item escolhido' : 'itens escolhidos'}`}</span>
-              {equal && <span className="tag">{p.people} pessoas</span>}
+          <div className="card comanda">
+            <div className="comanda-head">
+              <span className="who">{who}</span>
+              <span className="caption">{equal ? 'Divisão igual' : `${units} ${units === 1 ? 'item' : 'itens'}`}</span>
             </div>
-          </div>
-
-          <div className="card rows">
-            <div className="row">
-              <span className="label">{equal ? 'Parte da conta' : 'Subtotal dos itens'}</span>
-              <span className="value">{money(p.subtotal)}</span>
-            </div>
-            <div className="row">
-              <span className="label">{p.feePct ? `Taxa de serviço (${p.feePct}%)` : 'Taxa de serviço'}</span>
-              <span className="value">{p.feePct ? money(p.fee) : 'Sem taxa'}</span>
-            </div>
-            <button className="expander" aria-expanded={open} onClick={() => setOpen(!open)}>
-              <span>Ver detalhamento</span>
-              <ChevronDown size={20} />
-            </button>
-            {open && (
-              <div className="details">
-                {equal ? (
-                  <>
-                    <div className="detail-row"><span>Valor dividido</span><span>{money(p.assigned)}</span></div>
-                    <div className="detail-row"><span>÷ {p.people} pessoas</span><span>{money(p.subtotal)}</span></div>
-                    {p.remainderCents > 0 && (
-                      <div className="detail-row"><span>{p.remainderCents} pessoa{p.remainderCents > 1 ? 's pagam' : ' paga'} R$ 0,01 a mais para fechar a conta</span><span /></div>
-                    )}
-                  </>
-                ) : (
-                  p.picks.map((x) => (
-                    <div className="detail-row" key={x.itemId}>
-                      <span>{x.qty}× {x.name}</span>
-                      <span>{money(x.value)}</span>
-                    </div>
-                  ))
+            <div className="cut" />
+            {equal ? (
+              <>
+                <div className="line"><span>Valor dividido</span><span>{money(p.assigned)}</span></div>
+                <div className="line"><span>÷ {p.people} pessoas</span><span>{money(p.subtotal)}</span></div>
+              </>
+            ) : (
+              <>
+                {shown.map((x) => (
+                  <div className="line" key={x.itemId}><span>{x.qty}× {x.name}</span><span>{money(x.value)}</span></div>
+                ))}
+                {hidden > 0 && (
+                  <button className="more" aria-expanded={open} onClick={() => setOpen(!open)}>
+                    {open ? 'Ver menos' : `Ver mais ${hidden} ${hidden === 1 ? 'item' : 'itens'}`}
+                  </button>
                 )}
-                <div className="detail-row detail-sep"><span>Subtotal</span><span>{money(p.subtotal)}</span></div>
-                <div className="detail-row">
-                  <span>{p.feePct ? `Taxa de serviço (${p.feePct}%)` : 'Taxa de serviço'}</span>
-                  <span>{p.feePct ? money(p.fee) : 'Sem taxa'}</span>
-                </div>
-                <div className="detail-row detail-total"><span>{equal ? 'Total por pessoa' : 'Total a pagar'}</span><span>{money(p.total)}</span></div>
-              </div>
+                <div className="cut" />
+                <div className="line"><span>Subtotal</span><span>{money(p.subtotal)}</span></div>
+              </>
+            )}
+            <div className="line">
+              <span>{p.feePct ? `Taxa de serviço (${p.feePct}%)` : 'Taxa de serviço'}</span>
+              <span>{p.feePct ? money(p.fee) : 'Sem taxa'}</span>
+            </div>
+            <div className="cut" />
+            <div className="pay"><span>{equal ? 'Cada pessoa paga' : 'Total a pagar'}</span><b>{money(p.total)}</b></div>
+            {equal && p.remainderCents > 0 && (
+              <p className="caption">{p.remainderCents} pessoa{p.remainderCents > 1 ? 's pagam' : ' paga'} R$ 0,01 a mais para fechar a conta.</p>
             )}
           </div>
 
