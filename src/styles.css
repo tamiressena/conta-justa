@@ -351,7 +351,9 @@ input, select { font: inherit; color: inherit; }
 .field input::placeholder { color: var(--text-placeholder); }
 .field input:focus, .field select:focus { border-color: var(--border-action); box-shadow: 0 0 0 3px var(--primary-50); }
 .field-row { display: flex; gap: var(--space-300); }
-.field-row .field { flex: 1; }
+.field-row .field { flex: 1; min-width: 0; }
+/* Inputs têm largura própria (~20 caracteres): sem isso, dois lado a lado passam da borda da tela. */
+.field input, .field select { width: 100%; min-width: 0; }
 .big-stepper { display: flex; align-items: center; justify-content: center; gap: var(--space-600); }
 .big-stepper button { width: 48px; height: 48px; border-radius: var(--radius-md); border: var(--border-sm) solid var(--neutral-200); display: grid; place-items: center; color: var(--icon-default); }
 .big-stepper button:disabled { color: var(--icon-disabled); border-color: var(--border-disabled); }
