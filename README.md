@@ -12,6 +12,7 @@ App para dividir a conta do restaurante a partir da foto da nota. Feito a partir
 ## O que já funciona
 
 1. Captura: câmera ao vivo quando o navegador permite; senão, os botões abrem a câmera/galeria do sistema.
+   Se o Android fechar a página com a câmera do celular aberta, o app avisa que a foto não chegou e fotografa pela própria tela.
 2. Leitura pela IA, com as etapas de envio, processamento e resultado (veja abaixo).
 3. Revisão: editar, excluir e adicionar itens; editar o total impresso; reprocessar; contador de correções.
 4. Resumo da nota: confere se a soma dos itens bate com o total impresso e mostra o controle da divisão.

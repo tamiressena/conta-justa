@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ImageIcon, Refresh } from '../icons';
 import { BrandMark } from '../BrandMark';
+import { endCameraTrip, startCameraTrip } from '../cameraTrip';
 
 const LINES: Array<[number, number]> = [
   [120, 40], [90, 30], [150, 34], [110, 30], [130, 36], [80, 28], [120, 40], [90, 30], [150, 34], [110, 30],
@@ -25,7 +26,16 @@ export function ReceiptPreview() {
   );
 }
 
-export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => void; openRef?: React.MutableRefObject<(() => void) | null> }) {
+type Props = {
+  onPhoto: (dataUrl: string) => void;
+  openRef?: React.MutableRefObject<(() => void) | null>;
+  /** Fotografa pela câmera do próprio app, sem sair da página (depois que uma foto se perdeu). */
+  inApp?: boolean;
+  /** Avisa que a última foto não chegou. */
+  lost?: boolean;
+};
+
+export function Capture({ onPhoto, openRef, inApp = false, lost = false }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const camInput = useRef<HTMLInputElement>(null);
   const galleryInput = useRef<HTMLInputElement>(null);
@@ -34,6 +44,9 @@ export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => vo
   // starting: pedindo a câmera | live: câmera ao vivo no app | blocked: permissão negada | unsupported: navegador/endereço sem acesso
   const [cam, setCam] = useState<'starting' | 'live' | 'blocked' | 'unsupported'>('starting');
   const [attempt, setAttempt] = useState(0);
+  const [fileError, setFileError] = useState(false);
+  const away = useRef(false); // a câmera do celular está aberta
+  const reading = useRef(false); // a foto chegou e está sendo aberta
 
   // Abre a câmera ao vivo dentro do app. Só se ela for bloqueada usamos a câmera do sistema.
   useEffect(() => {
@@ -48,7 +61,7 @@ export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => vo
       .then((st) => {
         if (!active) return st.getTracks().forEach((t) => t.stop());
         // A pessoa já foi para a câmera do celular: não segura a câmera agora; liga ao voltar.
-        if (document.visibilityState === 'hidden') return st.getTracks().forEach((t) => t.stop());
+        if (away.current || document.visibilityState === 'hidden') return st.getTracks().forEach((t) => t.stop());
         s = st;
         keepFocused(st.getVideoTracks()[0]);
         setStream(st);
@@ -74,8 +87,17 @@ export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => vo
 
   const readFile = (f?: File) => {
     if (!f) return;
+    reading.current = true;
+    setFileError(false);
     const r = new FileReader();
     r.onload = () => onPhoto(String(r.result));
+    r.onerror = () => {
+      reading.current = false;
+      away.current = false;
+      endCameraTrip();
+      setFileError(true);
+      setAttempt((n) => n + 1);
+    };
     r.readAsDataURL(f);
   };
 
@@ -84,30 +106,67 @@ export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => vo
    * bem melhores que a câmera dentro do navegador. A imagem ao vivo fica só como fundo da tela.
    */
   const openNative = () => {
-    // Solta a câmera para o app de câmera do celular poder usá-la; ela volta quando a pessoa retorna.
+    // Solta a câmera (e a memória do vídeo) para o app de câmera do celular; ela volta quando a pessoa retorna.
+    away.current = true;
     stream?.getTracks().forEach((t) => t.stop());
-    camInput.current?.click();
+    if (videoRef.current) videoRef.current.srcObject = null;
+    startCameraTrip();
+    pick(camInput.current);
   };
   const shoot = () => {
-    if (cam !== 'starting') openNative();
+    if (cam === 'starting') return;
+    if (inApp && cam === 'live') return shootInApp();
+    openNative();
+  };
+  /** Tira a foto da imagem ao vivo, sem abrir outro app. */
+  const shootInApp = () => {
+    const v = videoRef.current;
+    if (!v?.videoWidth) return;
+    const c = document.createElement('canvas');
+    c.width = v.videoWidth;
+    c.height = v.videoHeight;
+    c.getContext('2d')!.drawImage(v, 0, 0);
+    onPhoto(c.toDataURL('image/jpeg', 0.95));
   };
   // Permite que o toque na splash abra a câmera do celular direto.
   if (openRef) openRef.current = openNative;
 
   // Ao voltar da câmera do celular (inclusive sem tirar foto), liga de novo a imagem ao vivo.
   useEffect(() => {
+    let timer = 0;
     const back = () => {
       if (document.visibilityState !== 'visible') return;
+      clearTimeout(timer);
+      // Espera um instante: se a foto chegou, não religa a câmera enquanto ela é aberta.
+      timer = window.setTimeout(resume, 700);
+    };
+    const resume = () => {
+      if (reading.current) return;
+      if (away.current) endCameraTrip();
+      away.current = false;
       const ended = !stream || stream.getVideoTracks().every((t) => t.readyState === 'ended');
       if (ended && cam !== 'blocked' && cam !== 'unsupported') setAttempt((n) => n + 1);
     };
     document.addEventListener('visibilitychange', back);
     window.addEventListener('focus', back);
     return () => {
+      clearTimeout(timer);
       document.removeEventListener('visibilitychange', back);
       window.removeEventListener('focus', back);
     };
   }, [stream, cam]);
+
+  let title = 'Escaneie sua nota';
+  let sub = 'Enquadre a nota inteira e tire a foto.';
+  if (fileError) {
+    title = 'Não foi possível abrir a foto';
+    sub = 'Tire outra foto ou escolha uma da galeria.';
+  } else if (lost) {
+    title = 'A foto não chegou';
+    sub = cam === 'live' || cam === 'starting'
+      ? 'O celular fechou o app com a câmera aberta. Fotografe por aqui ou escolha uma foto da galeria.'
+      : 'O celular fechou o app com a câmera aberta. Escolha uma foto da galeria.';
+  }
 
   return (
     <div
@@ -143,11 +202,11 @@ export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => vo
         )}
         <div className="capture-bottom">
           <div className="capture-copy">
-            <h1 className="h1">Escaneie sua nota</h1>
-            <p className="sub">Enquadre a nota inteira e tire a foto.</p>
+            <h1 className="h1">{title}</h1>
+            <p className="sub" role={fileError || lost ? 'status' : undefined}>{sub}</p>
           </div>
           <div className="cam-actions">
-            <button className="cam-round" aria-label="Escolher foto da galeria" onClick={() => galleryInput.current?.click()}>
+            <button className="cam-round" aria-label="Escolher foto da galeria" onClick={() => pick(galleryInput.current)}>
               <ImageIcon size={22} />
             </button>
             <button className="shutter" aria-label="Tirar foto da nota" disabled={cam === 'starting'} onClick={shoot}>
@@ -169,6 +228,13 @@ export function Capture({ onPhoto, openRef }: { onPhoto: (dataUrl: string) => vo
       <input ref={galleryInput} type="file" accept="image/*" hidden onChange={(e) => readFile(e.target.files?.[0])} />
     </div>
   );
+}
+
+/** Abre o seletor já limpo, para a mesma foto poder ser escolhida de novo. */
+function pick(input: HTMLInputElement | null) {
+  if (!input) return;
+  input.value = '';
+  input.click();
 }
 
 /* ------------------------------ câmera: foco e foto em alta ------------------------------ */
