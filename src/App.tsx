@@ -3,6 +3,7 @@ import {
   applyPerson, EMPTY_SESSION, Item, personFromEqualSplit, personFromPicks, pickValue, remainingTotal, Session, shareText, startSplit, sumItems, undoLast,
 } from './logic';
 import { IllegibleError, readReceipt, ReadError, readSample } from './reader';
+import { endCameraTrip, photoWasLost } from './cameraTrip';
 import { Capture } from './screens/Capture';
 import { Final } from './screens/Final';
 import { Items, Selection } from './screens/Items';
@@ -24,7 +25,8 @@ export default function App() {
   const [feeOn, setFeeOn] = useState(true);
   const [feePct, setFeePct] = useState(10);
   const [toast, setToast] = useState<string | null>(null);
-  const [splash, setSplash] = useState<'on' | 'saindo' | 'off'>('on');
+  const [splash, setSplash] = useState<'on' | 'saindo' | 'off'>(photoWasLost ? 'off' : 'on');
+  const [lost, setLost] = useState(photoWasLost); // mostra o aviso até a próxima foto chegar
   const history = useRef<Array<{ remaining: Record<string, number>; sel: Selection }>>([]);
   const reading = useRef<AbortController | null>(null);
   const openCamera = useRef<(() => void) | null>(null); // abre a câmera do celular (usado pelo toque na splash)
@@ -53,6 +55,13 @@ export default function App() {
       else setPhase({ kind: 'falha', fail: 'resposta', message: 'Algo deu errado ao ler a imagem. Tente outra foto.' });
     }
   }, []);
+
+  // A foto chegou: a ida à câmera terminou bem.
+  const onPhoto = (photo: string) => {
+    endCameraTrip();
+    setLost(false);
+    runRead(photo);
+  };
 
   const backToCamera = () => {
     reading.current?.abort();
@@ -134,7 +143,7 @@ export default function App() {
 
   return (
     <div className={`device${splash === 'saindo' ? ' revealing' : ''}`}>
-      {screen === 'captura' && <Capture onPhoto={runRead} openRef={openCamera} />}
+      {screen === 'captura' && <Capture onPhoto={onPhoto} openRef={openCamera} inApp={photoWasLost} lost={lost} />}
       {screen === 'leitura' && (
         <Reading
           phase={phase}
